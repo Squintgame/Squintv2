@@ -1,0 +1,66 @@
+{
+  "a": "lNXdvhEIhJXZw9EI5Vmbkl3U",
+  "hint": "",
+  "category": "Landmarks",
+  "source": "https://www.pexels.com/photo/white-sydney-opera-house-2193300/",
+  "photographer": "Rijan Hamidovic",
+  "accept": [],
+  "levels": [
+    {
+      "file": "e968c18b16c5.jpg",
+      "rect": {
+        "x": 2901,
+        "y": 2070,
+        "size": 255
+      }
+    },
+    {
+      "file": "1e6b9579d414.jpg",
+      "rect": {
+        "x": 2769,
+        "y": 2001,
+        "size": 387
+      }
+    },
+    {
+      "file": "66710579550a.jpg",
+      "rect": {
+        "x": 2648,
+        "y": 1789,
+        "size": 605
+      }
+    },
+    {
+      "file": "137292574efe.jpg",
+      "rect": {
+        "x": 2557,
+        "y": 1698,
+        "size": 695
+      }
+    },
+    {
+      "file": "41203650e4ae.jpg",
+      "rect": {
+        "x": 1969,
+        "y": 1056,
+        "size": 1643
+      }
+    },
+    {
+      "file": "8fc3fda26efb.jpg",
+      "rect": {
+        "x": 1723,
+        "y": 810,
+        "size": 2376
+      }
+    },
+    {
+      "file": "f2391c98f089.jpg",
+      "rect": {
+        "x": 483,
+        "y": 167,
+        "size": 3849
+      }
+    }
+  ]
+}

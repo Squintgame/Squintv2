@@ -1,0 +1,66 @@
+{
+  "a": "==wZ1JWekFGT",
+  "hint": "",
+  "category": "Landmarks",
+  "source": "https://www.pexels.com/photo/close-up-of-ladybug-on-leaf-19193123/",
+  "photographer": "",
+  "accept": [],
+  "levels": [
+    {
+      "file": "3092983d4b00.jpg",
+      "rect": {
+        "x": 1185,
+        "y": 953,
+        "size": 151
+      }
+    },
+    {
+      "file": "69b9c7179dbe.jpg",
+      "rect": {
+        "x": 1133,
+        "y": 942,
+        "size": 231
+      }
+    },
+    {
+      "file": "07e8f8c1a03a.jpg",
+      "rect": {
+        "x": 1098,
+        "y": 907,
+        "size": 265
+      }
+    },
+    {
+      "file": "d2d919419f7d.jpg",
+      "rect": {
+        "x": 1058,
+        "y": 867,
+        "size": 329
+      }
+    },
+    {
+      "file": "6427874e7a74.jpg",
+      "rect": {
+        "x": 1009,
+        "y": 818,
+        "size": 451
+      }
+    },
+    {
+      "file": "ee9a40054875.jpg",
+      "rect": {
+        "x": 941,
+        "y": 750,
+        "size": 651
+      }
+    },
+    {
+      "file": "1764b6f03c77.jpg",
+      "rect": {
+        "x": 289,
+        "y": 0,
+        "size": 2314
+      }
+    }
+  ]
+}
