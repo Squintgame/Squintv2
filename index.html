@@ -153,6 +153,7 @@
     position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
     user-select: none; -webkit-user-drag: none; will-change: transform, opacity;
   }
+  .beta-note { margin: -4px 0 12px; padding: 8px 12px; border-radius: 10px; border: 1px dashed var(--close); color: var(--muted); font-size: 0.85rem; text-align: center; }
   .replay { margin: -6px 0 12px; color: var(--muted); font-size: 0.9rem; text-align: center; }
   .frame .loading { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); padding: 24px; text-align: center; }
   .frame.shake { animation: shake 0.35s ease; }
@@ -213,7 +214,7 @@
   .answer-line { margin: 6px 0 16px; color: var(--muted); }
   .result .btn { width: 100%; }
   .next { color: var(--muted); margin: 12px 0 0; font-variant-numeric: tabular-nums; }
-  .credit { color: var(--muted); margin: 10px 0 0; font-size: 0.85rem; }
+  .credit { color: var(--muted); margin: 8px 0 0; font-size: 0.82rem; text-align: center; line-height: 1.4; overflow-wrap: anywhere; }
   .global { margin: 22px 0 0; padding: 16px; text-align: left; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; }
   .global h3 { margin: 0 0 4px; font-size: 1rem; }
   .global .sum { margin: 0 0 12px; color: var(--muted); }
@@ -296,12 +297,14 @@
   </div>
 
   <main>
+    <p class="beta-note" id="betaNote" hidden>Landmarks is in beta. Puzzles, answers and photo credits are still being refined.</p>
     <p class="replay" id="replay" hidden></p>
     <div class="frame" id="frame" role="img" aria-label="Loading today's picture">
       <img id="imgA" alt="" draggable="false" style="z-index:2">
       <img id="imgB" alt="" draggable="false" style="z-index:1">
       <div class="loading" id="loading">Loading today's picture…</div>
     </div>
+    <p class="credit" id="credit" hidden></p>
     <p class="category" id="category" hidden></p>
     <ol class="pips" id="pips" aria-label="Guesses used"></ol>
     <p class="hint" id="hint" hidden></p>
@@ -328,7 +331,6 @@
       <button class="btn primary" id="shareBtn">Copy result</button>
       <p class="next">Next picture in <span id="countdown"></span></p>
       <div class="global" id="global" hidden></div>
-      <p class="credit" id="credit" hidden></p>
     </section>
 
     <ul class="history" id="history"></ul>
@@ -361,7 +363,7 @@
   </div>
   <p class="help-foot">A new picture every day at midnight, plus a daily flag, painting and landmark in their own tabs. In Paintings and Landmarks, naming the right artist or country turns yellow and narrows the list.</p>
   <button class="btn primary" id="helpGo">Let's play</button>
-  <p class="version">Version 2026.11.24h</p>
+  <p class="version">Version 2026.12.02</p>
 </dialog>
 
 <dialog data-nosnippet id="archive" aria-labelledby="archiveTitle">
@@ -1359,6 +1361,7 @@ window.addEventListener("hashchange", () => location.reload());
 if (MODE === "flags") document.title = "Squint Flags — a daily flag puzzle";
 if (MODE === "art") document.title = "Squint Paintings — a daily art puzzle";
 if (MODE === "landmarks") document.title = "Squint Landmarks — a daily landmark puzzle";
+if (MODE === "landmarks") $("betaNote").hidden = false;
 
 let seenHelp = false;
 try { seenHelp = localStorage.getItem("squint-seen-help") === "1"; } catch {}

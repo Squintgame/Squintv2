@@ -1,0 +1,69 @@
+{
+  "a": "==AduFGawVGblBibhNWayZWQ",
+  "hint": "",
+  "category": "",
+  "source": "https://www.pexels.com/photo/an-elephant-with-its-calf-10740872/",
+  "photographer": "Gerbert Voortman",
+  "accept": [
+    "Asian Elephant",
+    "Elephant calf"
+  ],
+  "levels": [
+    {
+      "file": "6da3a705ffe4.jpg",
+      "rect": {
+        "x": 1037,
+        "y": 628,
+        "size": 119
+      }
+    },
+    {
+      "file": "4c94d23c3e3e.jpg",
+      "rect": {
+        "x": 982,
+        "y": 588,
+        "size": 199
+      }
+    },
+    {
+      "file": "0b49e0cda109.jpg",
+      "rect": {
+        "x": 982,
+        "y": 528,
+        "size": 320
+      }
+    },
+    {
+      "file": "3411002cde09.jpg",
+      "rect": {
+        "x": 795,
+        "y": 342,
+        "size": 560
+      }
+    },
+    {
+      "file": "ada7ed3e8d4e.jpg",
+      "rect": {
+        "x": 667,
+        "y": 258,
+        "size": 713
+      }
+    },
+    {
+      "file": "5d377f25542d.jpg",
+      "rect": {
+        "x": 409,
+        "y": 0,
+        "size": 1195
+      }
+    },
+    {
+      "file": "f7bcc33f3b52.jpg",
+      "rect": {
+        "x": 409,
+        "y": 0,
+        "size": 1949
+      }
+    }
+  ]
+}

@@ -1,0 +1,66 @@
+{
+  "a": "uF2Y19GV",
+  "hint": "",
+  "category": "",
+  "source": "https://www.pexels.com/photo/toucan-perching-on-a-green-branch-22717486/",
+  "photographer": "Enrique Hidalgo",
+  "accept": [],
+  "levels": [
+    {
+      "file": "78a31f83994f.jpg",
+      "rect": {
+        "x": 3786,
+        "y": 2187,
+        "size": 451
+      }
+    },
+    {
+      "file": "2dca6eded1c4.jpg",
+      "rect": {
+        "x": 3719,
+        "y": 2119,
+        "size": 519
+      }
+    },
+    {
+      "file": "fc42dbd0347b.jpg",
+      "rect": {
+        "x": 3238,
+        "y": 1758,
+        "size": 1086
+      }
+    },
+    {
+      "file": "f9f884a1f5f2.jpg",
+      "rect": {
+        "x": 3032,
+        "y": 1552,
+        "size": 1339
+      }
+    },
+    {
+      "file": "819267e239a6.jpg",
+      "rect": {
+        "x": 2550,
+        "y": 1070,
+        "size": 2280
+      }
+    },
+    {
+      "file": "de3c2d170a75.jpg",
+      "rect": {
+        "x": 1376,
+        "y": 594,
+        "size": 3533
+      }
+    },
+    {
+      "file": "a85bddd92709.jpg",
+      "rect": {
+        "x": 1376,
+        "y": 0,
+        "size": 5504
+      }
+    }
+  ]
+}
