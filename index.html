@@ -163,13 +163,32 @@
   .frame.shapes-mode { background: var(--surface); }
   .shape-fig { position: absolute; inset: 0; width: 100%; height: 100%; }
   .shape-fig line { stroke: var(--ink); stroke-width: 1.15; stroke-linecap: round; }
-  .shape-fig polygon { fill: var(--accent); fill-opacity: 0.3; stroke: var(--accent); stroke-width: 1.8; stroke-linejoin: round; }
+  #shapeHi polygon { fill: var(--accent); fill-opacity: 0.3; stroke: var(--accent); stroke-width: 1.8; stroke-linejoin: round; }
+  /* tracker marks: each one is faint, so overlaps build up darker the more shapes cover them */
+  #shapeMarks polygon { fill: var(--accent); fill-opacity: 0.2; stroke: var(--accent); stroke-opacity: 0.5; stroke-width: 0.6; stroke-linejoin: round; }
+  #shapeDots circle { fill: var(--surface); stroke: var(--ink); stroke-width: 0.6; }
+  #shapeDots circle.sel { fill: var(--accent); stroke: var(--surface); stroke-width: 0.8; }
+  .frame.tracking { cursor: crosshair; touch-action: manipulation; }
+  .prompt-row { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px; }
+  .prompt-row.split { justify-content: space-between; }
+  .prompt-row.split .category { margin: 12px 0 0; }
+  .tracker { display: flex; align-items: center; gap: 8px; margin: 12px 0 0; margin-left: auto; }
+  .tracker .btn.small { padding: 7px 12px; white-space: nowrap; }
+  .track-badge { position: absolute; top: 8px; left: 8px; z-index: 3; padding: 4px 10px; border-radius: 999px; pointer-events: none;
+                 background: var(--surface); border: 1px solid var(--line); color: var(--ink); font-size: 0.82rem; font-weight: 600;
+                 font-variant-numeric: tabular-nums; }
+  .frame.shapes-mode img { display: none; }
+  @media (max-width: 400px) {
+    .prompt-row.split .category { padding: 6px 11px; font-size: 0.86rem; }
+    .tracker .btn.small { padding: 7px 10px; font-size: 0.84rem; }
+  }
+  #trackerBtn[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
   .shape-fig text { font: 800 6px var(--font); fill: var(--ink); text-anchor: middle; dominant-baseline: central;
                     paint-order: stroke; stroke: var(--surface); stroke-width: 1.6px; }
   .shape-reveal { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 12px 0 0; }
-  .shape-reveal #srText { min-width: 10.5em; text-align: center; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .shape-reveal #srText { min-width: 9em; text-align: center; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .shape-reveal .btn.small { white-space: nowrap; }
   .shape-reveal .icon-btn { width: 36px; height: 36px; font-size: 1.3rem; line-height: 1; }
-  .category .level { color: var(--muted); font-weight: 500; margin-left: 4px; }
   .frame.shake { animation: shake 0.35s ease; }
   @keyframes shake {
     20% { transform: translateX(-6px); } 40% { transform: translateX(5px); }
@@ -320,13 +339,18 @@
       <div class="loading" id="loading">Loading today's picture…</div>
     </div>
     <div class="shape-reveal" id="shapeReveal" hidden>
-      <button class="icon-btn" id="srPrev" aria-label="Previous triangle">‹</button>
+      <button class="icon-btn" id="srPrev" aria-label="Previous shape">‹</button>
       <span id="srText" aria-live="polite"></span>
-      <button class="icon-btn" id="srNext" aria-label="Next triangle">›</button>
+      <button class="icon-btn" id="srNext" aria-label="Next shape">›</button>
       <button class="btn ghost small" id="srPlay">Show all</button>
     </div>
     <p class="credit" id="credit" hidden></p>
-    <p class="category" id="category" hidden></p>
+    <div class="prompt-row" id="promptRow">
+      <p class="category" id="category" hidden></p>
+      <div class="tracker" id="trackerBar" hidden>
+        <button class="btn ghost small" id="trackerBtn" aria-pressed="false">Turn on tracker</button>
+      </div>
+    </div>
     <ol class="pips" id="pips" aria-label="Guesses used"></ol>
     <p class="hint" id="hint" hidden></p>
     <p class="artist-chip" id="artistChip" hidden></p>
@@ -360,7 +384,7 @@
   <footer class="about">
     <p><strong>Squint</strong> is a free daily picture puzzle. Each day's photo starts zoomed way in, and every guess
     zooms out a little. Can you tell what it is in six looks? There are also daily
-    <a href="./#flags">flag</a>, <a href="./#art">famous painting</a> and <a href="./#landmarks">landmark</a> puzzles, and a daily <a href="./#shapes">triangle-counting</a> challenge.</p>
+    <a href="./#flags">flag</a>, <a href="./#art">famous painting</a> and <a href="./#landmarks">landmark</a> puzzles, and a daily <a href="./#shapes">shape-counting</a> challenge.</p>
   </footer>
 </div>
 
@@ -382,9 +406,9 @@
     <div><span class="chip close"></span><span><strong>Close.</strong> Right idea, not quite it.</span></div>
     <div><span class="chip miss"></span><span><strong>Not it.</strong></span></div>
   </div>
-  <p class="help-foot">A new picture every day at midnight, plus a daily flag, painting and landmark in their own tabs. In Paintings and Landmarks, naming the right artist or country turns yellow and narrows the list. In Shapes, count every triangle in the figure: each guess tells you to go higher or lower.</p>
+  <p class="help-foot">A new picture every day at midnight, plus a daily flag, painting and landmark in their own tabs. In Paintings and Landmarks, naming the right artist or country turns yellow and narrows the list. In Shapes, count every triangle or rectangle in the figure: each guess tells you to go higher or lower. Turn on the tracker to tap the corners of each shape you find.</p>
   <button class="btn primary" id="helpGo">Let's play</button>
-  <p class="version">Version 2026.12.18</p>
+  <p class="version">Version 2026.12.18b</p>
 </dialog>
 
 <dialog data-nosnippet id="archive" aria-labelledby="archiveTitle">
@@ -635,12 +659,14 @@ async function start() {
     showCategory();
     revealDone = state.status !== "playing";
     [input, $("guessBtn"), $("skipBtn")].forEach(el => (el.disabled = false));
-    if (puzzle.shapes) {               // a number box instead of the answer list, and no Skip
+    if (puzzle.shapes) {               // a number box instead of the answer list, no Skip, and the tracker
+      $("trackerBar").hidden = state.status !== "playing";
+      $("promptRow").classList.add("split");
       $("skipBtn").hidden = true;
       input.setAttribute("inputmode", "numeric");
       input.setAttribute("maxlength", "3");
       input.placeholder = "How many?";
-      input.setAttribute("aria-label", "How many triangles?");
+      input.setAttribute("aria-label", `How many ${puzzle.shapes.noun}s?`);
     }
     render();
     if (state.status !== "playing") reportResult().finally(loadGlobal);
@@ -865,11 +891,11 @@ function figureLooksFair(segs, a) {
   return a.tris.every(t => t.area >= MIN_TRIANGLE_AREA);
 }
 
-/* A triangle is "small" when no line passes through its inside (used for the hint). */
-function isSmallTriangle(tri, a, segs) {
-  const [A, B, C] = tri.v.map(i => a.pts[i]);
+/* A shape is "small" when no line passes through its inside (used for the hint). */
+function isSmallShape(poly, segs) {
+  const [A, B, C] = poly;
   const orient = cross(sub(B, A), sub(C, A)) > 0 ? 1 : -1;
-  const edges = [[A, B], [B, C], [C, A]];
+  const edges = poly.map((P, i) => [P, poly[(i + 1) % poly.length]]);
   const inside = p => edges.every(([P, Q]) => orient * cross(sub(Q, P), sub(p, P)) / dist(P, Q) > SHAPE_EPS * 2);
   return !segs.some(s => {
     let t0 = 0, t1 = 1;
@@ -924,7 +950,7 @@ const SHAPE_DIFFICULTY = [
   { name: "Hard", lo: 14, hi: 18, lines: [3, 4] },     // Saturday
 ];
 
-function makeShapePuzzle(seed, weekday) {
+function makeTrianglePuzzle(seed, weekday) {
   const diff = SHAPE_DIFFICULTY[weekday];
   for (let attempt = 0; attempt < 6000; attempt++) {
     const rng = shapeRng(Math.imul(seed + 1, 2654435761) ^ Math.imul(attempt + 1, 40503));
@@ -934,11 +960,128 @@ function makeShapePuzzle(seed, weekday) {
     const slack = attempt > 4000 ? 2 : 0;                     // very rarely, widen the range a little
     if (an.tris.length < diff.lo - slack || an.tris.length > diff.hi + slack) continue;
     if (!figureLooksFair(segs, an)) continue;
-    const tris = an.tris.map(t => ({ pts: t.v.map(i => an.pts[i]), area: t.area, small: isSmallTriangle(t, an, segs) }))
+    const items = an.tris.map(t => { const poly = t.v.map(i => an.pts[i]); return { pts: poly, area: t.area, small: isSmallShape(poly, segs) }; })
       .sort((x, y) => x.area - y.area);
-    return { segs, tris, count: tris.length, small: tris.filter(t => t.small).length, difficulty: diff.name };
+    return { kind: "tri", noun: "triangle", segs, pts: an.pts, items, count: items.length, small: items.filter(t => t.small).length };
   }
   return null;
+}
+
+/* Rectangles (squares count too): only straight-across and straight-down lines, on a neat grid. */
+const RECT_STEP = 4;
+const rectGrid = (rng, lo, hi) => lo + RECT_STEP * Math.floor(rng() * (Math.floor((hi - lo) / RECT_STEP) + 1));
+const rectSegs = (x1, y1, x2, y2) => [[[x1, y1], [x2, y1]], [[x2, y1], [x2, y2]], [[x2, y2], [x1, y2]], [[x1, y2], [x1, y1]]];
+function randomRect(rng) {
+  const g = (lo, hi) => lo + 12 * Math.floor(rng() * (Math.floor((hi - lo) / 12) + 1));
+  const x1 = g(8, 44), y1 = g(8, 44);
+  return [x1, y1, g(x1 + 36, 92), g(y1 + 36, 92)];
+}
+const RECT_BASES = [
+  rng => rectSegs(...[rectGrid(rng, 8, 16), rectGrid(rng, 8, 20), rectGrid(rng, 84, 92), rectGrid(rng, 80, 92)]),   // one big box
+  rng => [...rectSegs(...randomRect(rng)), ...rectSegs(...randomRect(rng))],                                      // two boxes
+  rng => [...rectSegs(...randomRect(rng)), ...rectSegs(...randomRect(rng)), ...rectSegs(...randomRect(rng))],      // three boxes
+];
+const RECT_DIFFICULTY = {
+  2: { lo: 7, hi: 10, lines: [1, 2] },    // Tuesday
+  4: { lo: 10, hi: 13, lines: [1, 3] },   // Thursday
+  6: { lo: 14, hi: 18, lines: [2, 4] },   // Saturday
+};
+
+function addRectLine(segs, rng) {
+  const across = rng() < 0.5, c = rectGrid(rng, 8, 92);
+  // the new line runs between two existing lines that it meets at right angles
+  const hits = [];
+  for (const s of segs) {
+    const vertical = Math.abs(s[0][0] - s[1][0]) < 1e-9;
+    if (across !== vertical) continue;
+    const k = across ? 1 : 0, lo = Math.min(s[0][k], s[1][k]), hi = Math.max(s[0][k], s[1][k]);
+    if (c > lo + 1e-9 && c < hi - 1e-9) hits.push(s[0][across ? 0 : 1]);
+  }
+  const xs = [...new Set(hits)].sort((a, b) => a - b);
+  if (xs.length < 2) return null;
+  const i = Math.floor(rng() * (xs.length - 1)), j = i + 1 + Math.floor(rng() * (xs.length - 1 - i));
+  return across ? [[xs[i], c], [xs[j], c]] : [[c, xs[i]], [c, xs[j]]];
+}
+
+/* Parallel lines that run side by side must be clearly apart, so no strip is too thin to see. */
+function rectLinesWellSpaced(segs) {
+  for (let i = 0; i < segs.length; i++)
+    for (let j = i + 1; j < segs.length; j++) {
+      const [s, r] = [segs[i], segs[j]];
+      const sv = Math.abs(s[0][0] - s[1][0]) < 1e-9, rv = Math.abs(r[0][0] - r[1][0]) < 1e-9;
+      if (sv !== rv) continue;
+      const k = sv ? 0 : 1, along = 1 - k;                      // k: the fixed coordinate
+      const overlap = Math.min(Math.max(s[0][along], s[1][along]), Math.max(r[0][along], r[1][along]))
+                    - Math.max(Math.min(s[0][along], s[1][along]), Math.min(r[0][along], r[1][along]));
+      if (overlap > -6 && Math.abs(s[0][k] - r[0][k]) < 9) return false;
+    }
+  return true;
+}
+
+/* Center the figure and enlarge it to fill the frame. */
+function fitToFrame(segs) {
+  const xs = segs.flatMap(s => [s[0][0], s[1][0]]), ys = segs.flatMap(s => [s[0][1], s[1][1]]);
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  const k = Math.min(84 / (x1 - x0), 84 / (y1 - y0), 1.6);
+  const dx = 50 - (x0 + x1) / 2 * k, dy = 50 - (y0 + y1) / 2 * k;
+  for (const s of segs) for (const q of s) { q[0] = q[0] * k + dx; q[1] = q[1] * k + dy; }
+}
+
+function analyzeRects(segs) {
+  const pts = [];
+  const addPoint = p => { for (let i = 0; i < pts.length; i++) if (dist(pts[i], p) < SHAPE_EPS) return i; pts.push(p); return pts.length - 1; };
+  segs.forEach(s => { addPoint(s[0]); addPoint(s[1]); });
+  for (let i = 0; i < segs.length; i++)
+    for (let j = i + 1; j < segs.length; j++) { const x = segIntersect(segs[i], segs[j]); if (x) addPoint(x.p); }
+  const mask = pts.map(p => segs.reduce((m, s, k) => (distToSegment(p, s) < SHAPE_EPS ? m | (1 << k) : m), 0));
+  const near = (a, b) => Math.abs(a - b) < SHAPE_EPS;
+  const at = (x, y) => pts.findIndex(p => near(p[0], x) && near(p[1], y));
+  const rects = [];
+  for (let a = 0; a < pts.length; a++)                          // a = top-left corner
+    for (let b = 0; b < pts.length; b++) {
+      if (!near(pts[b][1], pts[a][1]) || pts[b][0] <= pts[a][0] + SHAPE_EPS || !(mask[a] & mask[b])) continue;
+      for (let c = 0; c < pts.length; c++) {
+        if (!near(pts[c][0], pts[a][0]) || pts[c][1] <= pts[a][1] + SHAPE_EPS || !(mask[a] & mask[c])) continue;
+        const d = at(pts[b][0], pts[c][1]);
+        if (d < 0 || !(mask[b] & mask[d]) || !(mask[c] & mask[d])) continue;
+        rects.push({ v: [a, b, d, c], area: (pts[b][0] - pts[a][0]) * (pts[c][1] - pts[a][1]) });
+      }
+    }
+  return { pts, mask, tris: rects, minCrossSin: 1 };
+}
+
+function makeRectanglePuzzle(seed, weekday) {
+  const diff = RECT_DIFFICULTY[weekday];
+  for (let attempt = 0; attempt < 6000; attempt++) {
+    const rng = shapeRng(Math.imul(seed + 7, 2246822519) ^ Math.imul(attempt + 1, 3266489917));
+    // two days in three try overlapping boxes first, falling back to a single divided box
+    const preferOverlap = (Math.imul(seed + 3, 2654435761) >>> 0) % 3 !== 0 && attempt < 4000;
+    const base = preferOverlap ? 1 + Math.floor(rng() * 2) : Math.floor(rng() * RECT_BASES.length);
+    const segs = RECT_BASES[base](rng);
+    const [a, b] = diff.lines, want = a + Math.floor(rng() * (b - a + 1));
+    let bad = false;
+    for (let i = 0; i < segs.length && !bad; i++) for (let j = i + 1; j < segs.length; j++) if (collinearOverlap(segs[i], segs[j])) { bad = true; break; }
+    for (let n = 0, tries = 0; !bad && n < want && tries < 40; tries++) {
+      const line = addRectLine(segs, rng);
+      if (!line || segs.some(s => collinearOverlap(s, line))) continue;
+      segs.push(line); n++;
+    }
+    if (bad || !rectLinesWellSpaced(segs)) continue;
+    fitToFrame(segs);
+    const an = analyzeRects(segs);
+    const slack = attempt > 4000 ? 2 : 0;
+    if (an.tris.length < diff.lo - slack || an.tris.length > diff.hi + slack) continue;
+    if (!figureLooksFair(segs, an)) continue;
+    const items = an.tris.map(t => { const poly = t.v.map(i => an.pts[i]); return { pts: poly, area: t.area, small: isSmallShape(poly, segs) }; })
+      .sort((x, y) => x.area - y.area);
+    return { kind: "rect", noun: "rectangle", segs, pts: an.pts, items, count: items.length, small: items.filter(t => t.small).length };
+  }
+  return null;
+}
+
+/* Triangles on Sunday, Monday, Wednesday and Friday; rectangles on Tuesday, Thursday and Saturday. */
+function makeShapePuzzle(seed, weekday) {
+  return RECT_DIFFICULTY[weekday] ? makeRectanglePuzzle(seed, weekday) : makeTrianglePuzzle(seed, weekday);
 }
 
 /* The Shapes tab: no puzzle files, the figure is built from the date (or at random). */
@@ -950,8 +1093,8 @@ function loadShapes() {
   ANSWERS = [];
   puzzle = {
     shapes: p, answer: String(p.count), accept: [], category: "", photographer: "", source: "", levels: [],
-    hint: `${p.small} of them are small triangles with no lines inside.`,
-    prompt: `How many triangles?<span class="level">${p.difficulty}</span>`
+    hint: `${p.small} of them are small ${p.noun}s with no lines inside.`,
+    prompt: `How many ${p.noun}s?`
   };
   return true;
 }
@@ -961,7 +1104,9 @@ function drawShapes() {
   frame.classList.add("shapes-mode");
   const lines = puzzle.shapes.segs.map(s => `<line x1="${s[0][0]}" y1="${s[0][1]}" x2="${s[1][0]}" y2="${s[1][1]}"/>`).join("");
   frame.insertAdjacentHTML("beforeend",
-    `<svg id="shapeFig" class="shape-fig" viewBox="-4 -4 108 108" aria-hidden="true"><g id="shapeHi"></g><g>${lines}</g><g id="shapeLabel"></g></svg>`);
+    `<svg id="shapeFig" class="shape-fig" viewBox="-4 -4 108 108" aria-hidden="true">` +
+    `<g id="shapeMarks"></g><g id="shapeHi"></g><g>${lines}</g><g id="shapeDots"></g><g id="shapeLabel"></g></svg>` +
+    `<span class="track-badge" id="trackCount" aria-live="polite" hidden></span>`);
 }
 
 function submitCount(raw) {
@@ -982,44 +1127,113 @@ function submitCount(raw) {
   afterGuess(correct);
 }
 
-/* After the game: step through every triangle, smallest first. */
+/* =========================================================
+   TRACKER: tap the corners of a shape you've found and it stays lit, so you can keep count.
+   Overlapping marks build up, so areas covered by several shapes look darker.
+   ========================================================= */
+const tracker = { on: false, sel: [], marks: [] };
+const cornersNeeded = () => (puzzle.shapes.kind === "rect" ? 4 : 3);
+
+function orderCorners(pts) {          // walk around the shape so its outline doesn't cross itself
+  const cx = pts.reduce((a, q) => a + q[0], 0) / pts.length, cy = pts.reduce((a, q) => a + q[1], 0) / pts.length;
+  return pts.slice().sort((a, b) => Math.atan2(a[1] - cy, a[0] - cx) - Math.atan2(b[1] - cy, b[0] - cx));
+}
+function polygonArea(pts) {
+  let a = 0;
+  pts.forEach((q, i) => { const r = pts[(i + 1) % pts.length]; a += q[0] * r[1] - r[0] * q[1]; });
+  return Math.abs(a) / 2;
+}
+
+function drawTracker() {
+  const p = puzzle.shapes, need = cornersNeeded();
+  $("shapeMarks").innerHTML = tracker.marks.map(m =>
+    `<polygon points="${orderCorners(m.map(i => p.pts[i])).map(q => q.join(",")).join(" ")}"/>`).join("");
+  $("shapeDots").innerHTML = tracker.on ? p.pts.map((q, i) => {
+    const sel = tracker.sel.includes(i);
+    return `<circle cx="${q[0]}" cy="${q[1]}" r="${sel ? 2.6 : 1.5}"${sel ? ' class="sel"' : ""}/>`;
+  }).join("") : "";
+  const n = tracker.marks.length;
+  $("trackCount").hidden = !tracker.on;
+  $("trackCount").textContent = tracker.sel.length ? `Corner ${tracker.sel.length} of ${need}` : `${n} marked`;
+}
+
+function setTracker(on) {
+  tracker.on = on; tracker.sel = []; tracker.marks = [];     // turning it off clears every mark
+  $("trackerBtn").textContent = on ? "Turn off tracker" : "Turn on tracker";
+  $("trackerBtn").setAttribute("aria-pressed", String(on));
+  frame.classList.toggle("tracking", on);
+  if (on) say(`Tap the ${cornersNeeded() === 3 ? "three" : "four"} corners of a ${puzzle.shapes.noun} you've found.`, 3500);
+  drawTracker();
+}
+
+function tapCorner(e) {
+  if (!tracker.on || !puzzle || !puzzle.shapes || state.status !== "playing") return;
+  const svg = $("shapeFig"), pt = svg.createSVGPoint();
+  pt.x = e.clientX; pt.y = e.clientY;
+  const q = pt.matrixTransform(svg.getScreenCTM().inverse());
+  let best = -1, bestD = 7;                                    // the nearest corner within reach of the tap
+  puzzle.shapes.pts.forEach((c, i) => { const d = Math.sqrt((c[0] - q.x) ** 2 + (c[1] - q.y) ** 2); if (d < bestD) { bestD = d; best = i; } });
+  if (best < 0) return;
+  const at = tracker.sel.indexOf(best);
+  if (at >= 0) tracker.sel.splice(at, 1); else tracker.sel.push(best);
+  if (tracker.sel.length === cornersNeeded()) {
+    const corners = tracker.sel.slice().sort((a, b) => a - b), key = corners.join(",");
+    const pts = orderCorners(corners.map(i => puzzle.shapes.pts[i]));
+    const flat = polygonArea(pts) < 4 || (pts.length === 4 && pts.some((_, i) => polygonArea([pts[i], pts[(i + 1) % 4], pts[(i + 2) % 4]]) < 2));
+    const existing = tracker.marks.findIndex(m => m.join(",") === key);
+    if (flat) say(`Those corners don't make a ${puzzle.shapes.noun}.`);
+    else if (existing >= 0) { tracker.marks.splice(existing, 1); say("Unmarked."); }
+    else tracker.marks.push(corners);
+    tracker.sel = [];
+  }
+  drawTracker();
+}
+frame.addEventListener("click", tapCorner);
+$("trackerBtn").addEventListener("click", () => setTracker(!tracker.on));
+
+/* After the game: step through every shape, smallest first. */
 let srIndex = -1, srTimer = null, srStarted = false, srAutoplay = false;
-function showTriangle(i, note) {
-  const tris = puzzle.shapes.tris;
+const shapeWord = n => `${puzzle.shapes.noun.charAt(0).toUpperCase()}${puzzle.shapes.noun.slice(1)}${n === undefined ? "" : ` ${n}`}`;
+function showItem(i, note) {
+  const items = puzzle.shapes.items;
   srIndex = i;
-  if (i < 0 || i >= tris.length) {
+  if (i < 0 || i >= items.length) {
     $("shapeHi").innerHTML = ""; $("shapeLabel").innerHTML = "";
-    $("srText").textContent = note || `See all ${tris.length} triangles`;
+    $("srText").textContent = note || `See all ${items.length} ${puzzle.shapes.noun}s`;
     return;
   }
-  const t = tris[i], cx = (t.pts[0][0] + t.pts[1][0] + t.pts[2][0]) / 3, cy = (t.pts[0][1] + t.pts[1][1] + t.pts[2][1]) / 3;
+  const t = items[i], cx = t.pts.reduce((a, q) => a + q[0], 0) / t.pts.length, cy = t.pts.reduce((a, q) => a + q[1], 0) / t.pts.length;
   $("shapeHi").innerHTML = `<polygon points="${t.pts.map(q => q.join(",")).join(" ")}"/>`;
   $("shapeLabel").innerHTML = `<text x="${cx}" y="${cy}">${i + 1}</text>`;
-  $("srText").textContent = `Triangle ${i + 1} of ${tris.length}`;
+  $("srText").textContent = `${shapeWord(i + 1)} of ${items.length}`;
 }
 function stopReveal() { clearInterval(srTimer); srTimer = null; $("srPlay").textContent = "Show all"; }
 function playReveal() {
   stopReveal();
-  const n = puzzle.shapes.tris.length;
+  const n = puzzle.shapes.items.length;
   let i = 0;
-  showTriangle(0);
+  showItem(0);
   $("srPlay").textContent = "Stop";
   srTimer = setInterval(() => {
-    if (++i >= n) { stopReveal(); showTriangle(-1, `That's all ${n} triangles`); return; }
-    showTriangle(i);
+    if (++i >= n) { stopReveal(); showItem(-1, `That's all ${n} ${puzzle.shapes.noun}s`); return; }
+    showItem(i);
   }, 700);
 }
 function stepReveal(d) {
   stopReveal();
-  const n = puzzle.shapes.tris.length;
-  showTriangle(srIndex < 0 ? (d > 0 ? 0 : n - 1) : (srIndex + d + n) % n);
+  const n = puzzle.shapes.items.length;
+  showItem(srIndex < 0 ? (d > 0 ? 0 : n - 1) : (srIndex + d + n) % n);
 }
 function renderShapeReveal(show) {
   $("shapeReveal").hidden = !show;
-  if (!show || srStarted) return;
+  $("trackerBar").hidden = show || state.status !== "playing";
+  $("promptRow").classList.toggle("split", !show);
+  if (!show) return;
+  if (tracker.on) setTracker(false);                         // the reveal takes over the figure
+  if (srStarted) return;
   srStarted = true;
   if (srAutoplay && !reduceMotion.matches) setTimeout(playReveal, 500);   // right after finishing
-  else showTriangle(-1);
+  else showItem(-1);
 }
 $("srPrev").addEventListener("click", () => stepReveal(-1));
 $("srNext").addEventListener("click", () => stepReveal(1));
@@ -1214,7 +1428,7 @@ function render() {
   const n = state.guesses.length;
   const playing = state.status === "playing";
 
-  frame.setAttribute("aria-label", puzzle.shapes ? "Today's figure: count every triangle"
+  frame.setAttribute("aria-label", puzzle.shapes ? `Today's figure: count every ${puzzle.shapes.noun}`
     : playing ? "Today's picture, zoomed in" : `The full picture: ${puzzle.answer}`);
 
   $("pips").innerHTML = Array.from({ length: MAX_GUESSES }, (_, i) => {
@@ -1242,7 +1456,7 @@ function render() {
   if (!playing && revealDone) {
     const won = state.status === "won";
     $("verdict").textContent = won ? VERDICTS[n - 1] : "Not this time.";
-    const shown = puzzle.shapes ? `${puzzle.answer} triangles` : CAT && puzzle.item ? CAT.shown(puzzle.item) : puzzle.answer;
+    const shown = puzzle.shapes ? `${puzzle.answer} ${puzzle.shapes.noun}s` : CAT && puzzle.item ? CAT.shown(puzzle.item) : puzzle.answer;
     $("answerLine").textContent = won
       ? `The answer: ${shown}. Solved in ${n} of ${MAX_GUESSES}.`
       : `The answer was ${shown}. We've all been there.`;
@@ -1443,7 +1657,7 @@ function shareText() {
     return g.correct ? "🟩" : g.close ? "🟨" : "🟥";
   }).join("");
   const title = randomMode ? `${MODE_NAME} 🎲 Random ${MODE_THING}`
-    : `${MODE_NAME} #${puzzleNum}${archiveMode ? " (archive)" : ""} ${MODE_ICON}`;
+    : `${MODE_NAME} #${puzzleNum}${archiveMode ? " (archive)" : ""} ${puzzle.shapes ? (puzzle.shapes.kind === "rect" ? "🔲" : "🔺") : MODE_ICON}`;
   const link = SITE_URL + (MODE_HASH ? "/" + MODE_HASH : "");
   return `${title} ${won ? state.guesses.length : "X"}/${MAX_GUESSES}\n${row}\n${link}`;
 }
@@ -1654,7 +1868,7 @@ window.addEventListener("hashchange", () => location.reload());
 if (MODE === "flags") document.title = "Squint Flags — a daily flag puzzle";
 if (MODE === "art") document.title = "Squint Paintings — a daily art puzzle";
 if (MODE === "landmarks") document.title = "Squint Landmarks — a daily landmark puzzle";
-if (MODE === "shapes") document.title = "Squint Shapes — a daily triangle-counting puzzle";
+if (MODE === "shapes") document.title = "Squint Shapes — a daily shape-counting puzzle";
 if (MODE === "shapes") $("nextWord").textContent = "Next figure in";
 if (MODE === "landmarks") $("betaNote").hidden = false;
 
