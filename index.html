@@ -171,6 +171,7 @@
   #shapeFlash polygon { fill: var(--hit); stroke: var(--hit); stroke-width: 1.6; stroke-linejoin: round; transform-box: fill-box; transform-origin: center;
                         animation: foundFlash .9s ease-out forwards; pointer-events: none; }
   #shapeFlash polygon.again { fill: var(--close); stroke: var(--close); animation-name: againFlash; animation-duration: .7s; }
+  #shapeFlash polygon.nope { fill: var(--miss); stroke: var(--miss); stroke-dasharray: 2 1.6; animation-name: againFlash; animation-duration: .7s; }
   @keyframes foundFlash { 0% { fill-opacity: 0; stroke-opacity: 0; transform: scale(.9); }
                           18% { fill-opacity: .55; stroke-opacity: 1; transform: scale(1.03); }
                           40% { fill-opacity: .45; transform: scale(1); }
@@ -180,7 +181,7 @@
   @keyframes badgeBump { 0% { transform: scale(1); } 30% { transform: scale(1.18); background: var(--hit); color: #fff; border-color: var(--hit); } 100% { transform: scale(1); } }
   .track-badge b { color: var(--hit); }
   @media (prefers-reduced-motion: reduce) {
-    #shapeFlash polygon, #shapeFlash polygon.again { animation-duration: 1.2s; transform: none; }
+    #shapeFlash polygon, #shapeFlash polygon.again, #shapeFlash polygon.nope { animation-duration: 1.2s; transform: none; }
     .track-badge.bump { animation: none; }
   }
   #shapeDots circle { fill: var(--surface); stroke: var(--ink); stroke-width: 0.6; }
@@ -430,7 +431,7 @@
   </div>
   <p class="help-foot">A new picture every day at midnight, plus a daily flag, painting and landmark in their own tabs. In Paintings and Landmarks, naming the right artist or country turns yellow and narrows the list. In Shapes, count every triangle or rectangle in the figure: each guess tells you to go higher or lower. Turn on the tracker and tap the corners of each shape you find to count it. Tap any corner to see which shapes you've already found there.</p>
   <button class="btn primary" id="helpGo">Let's play</button>
-  <p class="version">Version 2026.12.18c</p>
+  <p class="version">Version 2026.12.18d</p>
 </dialog>
 
 <dialog data-nosnippet id="archive" aria-labelledby="archiveTitle">
@@ -1166,6 +1167,13 @@ function polygonArea(pts) {
   return Math.abs(a) / 2;
 }
 
+// every real shape in the figure, as its sorted corner numbers ("2,5,9"), so a pick can be checked
+function realShapeKeys() {
+  const p = puzzle.shapes;
+  if (p._keys) return p._keys;
+  const near = c => p.pts.findIndex(q => Math.abs(q[0] - c[0]) < 0.01 && Math.abs(q[1] - c[1]) < 0.01);
+  return (p._keys = new Set(p.items.map(t => t.pts.map(near).sort((a, b) => a - b).join(","))));
+}
 const shapePoints = corners => orderCorners(corners.map(i => puzzle.shapes.pts[i])).map(q => q.join(",")).join(" ");
 
 function drawTracker() {
@@ -1187,7 +1195,7 @@ function flashShape(corners, again) {          // a short burst on the figure th
   const g = $("shapeFlash"); if (!g) return;
   const el = document.createElementNS("http://www.w3.org/2000/svg", "polygon");
   el.setAttribute("points", shapePoints(corners));
-  if (again) el.classList.add("again");
+  if (again) el.classList.add(again);
   g.appendChild(el);
   el.addEventListener("animationend", () => el.remove());
 }
@@ -1218,9 +1226,10 @@ function tapCorner(e) {
     const flat = polygonArea(pts) < 4 || (pts.length === 4 && pts.some((_, i) => polygonArea([pts[i], pts[(i + 1) % 4], pts[(i + 2) % 4]]) < 2));
     const existing = tracker.marks.findIndex(m => m.join(",") === key);
     if (flat) say(`Those corners don't make a ${puzzle.shapes.noun}.`);
-    else if (existing >= 0) { flashShape(corners, true); say("Already found."); }
+    else if (!realShapeKeys().has(key)) { flashShape(corners, "nope"); say(`The lines don't make a ${puzzle.shapes.noun} there.`); }
+    else if (existing >= 0) { flashShape(corners, "again"); say("Already found."); }
     else {
-      tracker.marks.push(corners); flashShape(corners, false);
+      tracker.marks.push(corners); flashShape(corners, "");
       const b = $("trackCount"); b.classList.remove("bump"); void b.offsetWidth; b.classList.add("bump");
       if (navigator.vibrate) try { navigator.vibrate(12); } catch (e) {}
     }
