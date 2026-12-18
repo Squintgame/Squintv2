@@ -208,6 +208,8 @@
   .shape-reveal { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 12px 0 0; }
   .shape-reveal #srText { min-width: 9em; text-align: center; font-weight: 600; font-variant-numeric: tabular-nums; }
   .shape-reveal .btn.small { white-space: nowrap; }
+  .sr-track { margin: 6px 0 0; text-align: center; color: var(--muted); font-size: 0.88rem; min-height: 1.3em; }
+  .sr-track.yes { color: var(--hit); }
   .shape-reveal .icon-btn { width: 36px; height: 36px; font-size: 1.3rem; line-height: 1; }
   .frame.shake { animation: shake 0.35s ease; }
   @keyframes shake {
@@ -367,6 +369,7 @@
       <button class="icon-btn" id="srNext" aria-label="Next shape">›</button>
       <button class="btn ghost small" id="srPlay">Show all</button>
     </div>
+    <p class="sr-track" id="srTrack" aria-live="polite" hidden></p>
     <p class="credit" id="credit" hidden></p>
     <div class="prompt-row" id="promptRow">
       <p class="category" id="category" hidden></p>
@@ -429,9 +432,9 @@
     <div><span class="chip close"></span><span><strong>Close.</strong> Right idea, not quite it.</span></div>
     <div><span class="chip miss"></span><span><strong>Not it.</strong></span></div>
   </div>
-  <p class="help-foot">A new picture every day at midnight, plus a daily flag, painting and landmark in their own tabs. In Paintings and Landmarks, naming the right artist or country turns yellow and narrows the list. In Shapes, count every triangle or rectangle in the figure: each guess tells you to go higher or lower. Turn on the tracker and tap the corners of each shape you find to count it. Tap any corner to see which shapes you've already found there.</p>
+  <p class="help-foot">A new picture every day at midnight, plus a daily flag, painting and landmark in their own tabs. In Paintings and Landmarks, naming the right artist or country turns yellow and narrows the list. In Shapes, count every triangle or rectangle in the figure: each guess tells you to go higher or lower. The tracker starts on: tap the corners of each shape you find to count it. Tap any corner to see which shapes you've already found there.</p>
   <button class="btn primary" id="helpGo">Let's play</button>
-  <p class="version">Version 2026.12.18d</p>
+  <p class="version">Version 2026.12.18e</p>
 </dialog>
 
 <dialog data-nosnippet id="archive" aria-labelledby="archiveTitle">
@@ -692,6 +695,10 @@ async function start() {
       input.setAttribute("aria-label", `How many ${puzzle.shapes.noun}s?`);
     }
     render();
+    if (puzzle.shapes && state.status === "playing") {      // the tracker starts on, with anything tracked before a refresh
+      tracker.marks = (state.tracked || []).map(k => k.split(",").map(Number));
+      setTracker(true, { keep: true, quiet: tracker.marks.length > 0 || state.guesses.length > 0 });
+    }
     if (state.status !== "playing") reportResult().finally(loadGlobal);
   } catch (err) {
     console.error(err);
@@ -1168,11 +1175,21 @@ function polygonArea(pts) {
 }
 
 // every real shape in the figure, as its sorted corner numbers ("2,5,9"), so a pick can be checked
+function itemKeys() {
+  const p = puzzle.shapes;
+  if (!p._itemKeys) {
+    const near = c => p.pts.findIndex(q => Math.abs(q[0] - c[0]) < 0.01 && Math.abs(q[1] - c[1]) < 0.01);
+    p._itemKeys = p.items.map(t => t.pts.map(near).sort((a, b) => a - b).join(","));
+  }
+  return p._itemKeys;
+}
 function realShapeKeys() {
   const p = puzzle.shapes;
-  if (p._keys) return p._keys;
-  const near = c => p.pts.findIndex(q => Math.abs(q[0] - c[0]) < 0.01 && Math.abs(q[1] - c[1]) < 0.01);
-  return (p._keys = new Set(p.items.map(t => t.pts.map(near).sort((a, b) => a - b).join(","))));
+  return p._keys || (p._keys = new Set(itemKeys()));
+}
+function saveTracked() {                       // kept with the game, so the reveal still knows after a refresh
+  state.tracked = tracker.marks.map(m => m.join(","));
+  saveState();
 }
 const shapePoints = corners => orderCorners(corners.map(i => puzzle.shapes.pts[i])).map(q => q.join(",")).join(" ");
 
@@ -1200,13 +1217,14 @@ function flashShape(corners, again) {          // a short burst on the figure th
   el.addEventListener("animationend", () => el.remove());
 }
 
-function setTracker(on) {
-  tracker.on = on; tracker.sel = []; tracker.marks = [];     // turning it off clears the count
+function setTracker(on, { keep = false, quiet = false } = {}) {
+  tracker.on = on; tracker.sel = [];
+  if (!keep) { tracker.marks = []; saveTracked(); }          // turning it off by hand clears the count
   if ($("shapeFlash")) $("shapeFlash").innerHTML = "";
   $("trackerBtn").textContent = on ? "Turn off tracker" : "Turn on tracker";
   $("trackerBtn").setAttribute("aria-pressed", String(on));
   frame.classList.toggle("tracking", on);
-  if (on) say(`Tap the ${cornersNeeded() === 3 ? "three" : "four"} corners of a ${puzzle.shapes.noun} you've found.`, 3500);
+  if (on && !quiet) say(`Tap the ${cornersNeeded() === 3 ? "three" : "four"} corners of a ${puzzle.shapes.noun} you've found.`, 3500);
   drawTracker();
 }
 
@@ -1229,7 +1247,7 @@ function tapCorner(e) {
     else if (!realShapeKeys().has(key)) { flashShape(corners, "nope"); say(`The lines don't make a ${puzzle.shapes.noun} there.`); }
     else if (existing >= 0) { flashShape(corners, "again"); say("Already found."); }
     else {
-      tracker.marks.push(corners); flashShape(corners, "");
+      tracker.marks.push(corners); flashShape(corners, ""); saveTracked();
       const b = $("trackCount"); b.classList.remove("bump"); void b.offsetWidth; b.classList.add("bump");
       if (navigator.vibrate) try { navigator.vibrate(12); } catch (e) {}
     }
@@ -1243,9 +1261,21 @@ $("trackerBtn").addEventListener("click", () => setTracker(!tracker.on));
 /* After the game: step through every shape, smallest first. */
 let srIndex = -1, srTimer = null, srStarted = false, srAutoplay = false;
 const shapeWord = n => `${puzzle.shapes.noun.charAt(0).toUpperCase()}${puzzle.shapes.noun.slice(1)}${n === undefined ? "" : ` ${n}`}`;
+function trackNote(i) {                         // "In your tracker" / "Not tracked", only for players who used it
+  const el = $("srTrack"), tracked = new Set(state.tracked || []), items = puzzle.shapes.items;
+  el.hidden = !tracked.size;
+  if (!tracked.size) return;
+  const keys = itemKeys(), n = keys.filter(k => tracked.has(k)).length;
+  el.className = "sr-track";
+  if (i < 0 || i >= items.length)
+    el.textContent = n === items.length ? `You tracked all ${items.length}` : `You tracked ${n} of ${items.length}`;
+  else if (tracked.has(keys[i])) { el.textContent = "✓ In your tracker"; el.classList.add("yes"); }
+  else el.textContent = "Not tracked";
+}
 function showItem(i, note) {
   const items = puzzle.shapes.items;
   srIndex = i;
+  trackNote(i);
   if (i < 0 || i >= items.length) {
     $("shapeHi").innerHTML = ""; $("shapeLabel").innerHTML = "";
     $("srText").textContent = note || `See all ${items.length} ${puzzle.shapes.noun}s`;
@@ -1277,8 +1307,8 @@ function renderShapeReveal(show) {
   $("shapeReveal").hidden = !show;
   $("trackerBar").hidden = show || state.status !== "playing";
   $("promptRow").classList.toggle("split", !show);
-  if (!show) return;
-  if (tracker.on) setTracker(false);                         // the reveal takes over the figure
+  if (!show) { $("srTrack").hidden = true; return; }
+  if (tracker.on) setTracker(false, { keep: true });          // the reveal takes over the figure; what was tracked stays
   if (srStarted) return;
   srStarted = true;
   if (srAutoplay && !reduceMotion.matches) setTimeout(playReveal, 500);   // right after finishing
