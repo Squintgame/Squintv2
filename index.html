@@ -164,8 +164,25 @@
   .shape-fig { position: absolute; inset: 0; width: 100%; height: 100%; }
   .shape-fig line { stroke: var(--ink); stroke-width: 1.15; stroke-linecap: round; }
   #shapeHi polygon { fill: var(--accent); fill-opacity: 0.3; stroke: var(--accent); stroke-width: 1.8; stroke-linejoin: round; }
-  /* tracker marks: each one is faint, so overlaps build up darker the more shapes cover them */
-  #shapeMarks polygon { fill: var(--accent); fill-opacity: 0.2; stroke: var(--accent); stroke-opacity: 0.5; stroke-width: 0.6; stroke-linejoin: round; }
+  /* tracker: found shapes stay hidden; picking a corner lights up the found shapes that use it (overlaps build up darker) */
+  #shapeMarks polygon { fill: var(--accent); fill-opacity: 0.22; stroke: var(--accent); stroke-opacity: 0.6; stroke-width: 0.7; stroke-linejoin: round;
+                        animation: markIn .18s ease-out; }
+  @keyframes markIn { from { fill-opacity: 0; stroke-opacity: 0; } }
+  #shapeFlash polygon { fill: var(--hit); stroke: var(--hit); stroke-width: 1.6; stroke-linejoin: round; transform-box: fill-box; transform-origin: center;
+                        animation: foundFlash .9s ease-out forwards; pointer-events: none; }
+  #shapeFlash polygon.again { fill: var(--close); stroke: var(--close); animation-name: againFlash; animation-duration: .7s; }
+  @keyframes foundFlash { 0% { fill-opacity: 0; stroke-opacity: 0; transform: scale(.9); }
+                          18% { fill-opacity: .55; stroke-opacity: 1; transform: scale(1.03); }
+                          40% { fill-opacity: .45; transform: scale(1); }
+                          100% { fill-opacity: 0; stroke-opacity: 0; transform: scale(1); } }
+  @keyframes againFlash { 0% { fill-opacity: 0; stroke-opacity: 0; } 25% { fill-opacity: .4; stroke-opacity: 1; } 100% { fill-opacity: 0; stroke-opacity: 0; } }
+  .track-badge.bump { animation: badgeBump .45s ease-out; }
+  @keyframes badgeBump { 0% { transform: scale(1); } 30% { transform: scale(1.18); background: var(--hit); color: #fff; border-color: var(--hit); } 100% { transform: scale(1); } }
+  .track-badge b { color: var(--hit); }
+  @media (prefers-reduced-motion: reduce) {
+    #shapeFlash polygon, #shapeFlash polygon.again { animation-duration: 1.2s; transform: none; }
+    .track-badge.bump { animation: none; }
+  }
   #shapeDots circle { fill: var(--surface); stroke: var(--ink); stroke-width: 0.6; }
   #shapeDots circle.sel { fill: var(--accent); stroke: var(--surface); stroke-width: 0.8; }
   .frame.tracking { cursor: crosshair; touch-action: manipulation; }
@@ -174,7 +191,9 @@
   .prompt-row.split .category { margin: 12px 0 0; }
   .tracker { display: flex; align-items: center; gap: 8px; margin: 12px 0 0; margin-left: auto; }
   .tracker .btn.small { padding: 7px 12px; white-space: nowrap; }
-  .track-badge { position: absolute; top: 8px; left: 8px; z-index: 3; padding: 4px 10px; border-radius: 999px; pointer-events: none;
+  .frame-wrap { position: relative; }
+  /* the found count sits on the frame's top border, so it never covers a corner of the figure */
+  .track-badge { position: absolute; top: 0; left: 50%; translate: -50% -35%; z-index: 3; white-space: nowrap; padding: 4px 10px; border-radius: 999px; pointer-events: none;
                  background: var(--surface); border: 1px solid var(--line); color: var(--ink); font-size: 0.82rem; font-weight: 600;
                  font-variant-numeric: tabular-nums; }
   .frame.shapes-mode img { display: none; }
@@ -333,10 +352,13 @@
   <main>
     <p class="beta-note" id="betaNote" hidden>Landmarks is in beta. Puzzles, answers and photo credits are still being refined.</p>
     <p class="replay" id="replay" hidden></p>
+    <div class="frame-wrap">
+    <span class="track-badge" id="trackCount" aria-live="polite" hidden></span>
     <div class="frame" id="frame" role="img" aria-label="Loading today's picture">
       <img id="imgA" alt="" draggable="false" style="z-index:2">
       <img id="imgB" alt="" draggable="false" style="z-index:1">
       <div class="loading" id="loading">Loading today's picture…</div>
+    </div>
     </div>
     <div class="shape-reveal" id="shapeReveal" hidden>
       <button class="icon-btn" id="srPrev" aria-label="Previous shape">‹</button>
@@ -406,9 +428,9 @@
     <div><span class="chip close"></span><span><strong>Close.</strong> Right idea, not quite it.</span></div>
     <div><span class="chip miss"></span><span><strong>Not it.</strong></span></div>
   </div>
-  <p class="help-foot">A new picture every day at midnight, plus a daily flag, painting and landmark in their own tabs. In Paintings and Landmarks, naming the right artist or country turns yellow and narrows the list. In Shapes, count every triangle or rectangle in the figure: each guess tells you to go higher or lower. Turn on the tracker to tap the corners of each shape you find.</p>
+  <p class="help-foot">A new picture every day at midnight, plus a daily flag, painting and landmark in their own tabs. In Paintings and Landmarks, naming the right artist or country turns yellow and narrows the list. In Shapes, count every triangle or rectangle in the figure: each guess tells you to go higher or lower. Turn on the tracker and tap the corners of each shape you find to count it. Tap any corner to see which shapes you've already found there.</p>
   <button class="btn primary" id="helpGo">Let's play</button>
-  <p class="version">Version 2026.12.18b</p>
+  <p class="version">Version 2026.12.18c</p>
 </dialog>
 
 <dialog data-nosnippet id="archive" aria-labelledby="archiveTitle">
@@ -1105,8 +1127,7 @@ function drawShapes() {
   const lines = puzzle.shapes.segs.map(s => `<line x1="${s[0][0]}" y1="${s[0][1]}" x2="${s[1][0]}" y2="${s[1][1]}"/>`).join("");
   frame.insertAdjacentHTML("beforeend",
     `<svg id="shapeFig" class="shape-fig" viewBox="-4 -4 108 108" aria-hidden="true">` +
-    `<g id="shapeMarks"></g><g id="shapeHi"></g><g>${lines}</g><g id="shapeDots"></g><g id="shapeLabel"></g></svg>` +
-    `<span class="track-badge" id="trackCount" aria-live="polite" hidden></span>`);
+    `<g id="shapeMarks"></g><g id="shapeHi"></g><g id="shapeFlash"></g><g>${lines}</g><g id="shapeDots"></g><g id="shapeLabel"></g></svg>`);
 }
 
 function submitCount(raw) {
@@ -1128,8 +1149,9 @@ function submitCount(raw) {
 }
 
 /* =========================================================
-   TRACKER: tap the corners of a shape you've found and it stays lit, so you can keep count.
-   Overlapping marks build up, so areas covered by several shapes look darker.
+   TRACKER: tap the corners of each shape you find to add it to your count. It flashes green, then
+   disappears so the figure stays clean. Picking a corner lights up the shapes you've already found
+   that use it; a second corner narrows that to shapes using both, and so on.
    ========================================================= */
 const tracker = { on: false, sel: [], marks: [] };
 const cornersNeeded = () => (puzzle.shapes.kind === "rect" ? 4 : 3);
@@ -1144,21 +1166,35 @@ function polygonArea(pts) {
   return Math.abs(a) / 2;
 }
 
+const shapePoints = corners => orderCorners(corners.map(i => puzzle.shapes.pts[i])).map(q => q.join(",")).join(" ");
+
 function drawTracker() {
   const p = puzzle.shapes, need = cornersNeeded();
-  $("shapeMarks").innerHTML = tracker.marks.map(m =>
-    `<polygon points="${orderCorners(m.map(i => p.pts[i])).map(q => q.join(",")).join(" ")}"/>`).join("");
+  // only the found shapes that use every corner picked so far; nothing when no corner is picked
+  const lit = tracker.sel.length ? tracker.marks.filter(m => tracker.sel.every(i => m.includes(i))) : [];
+  $("shapeMarks").innerHTML = lit.map(m => `<polygon points="${shapePoints(m)}"/>`).join("");
   $("shapeDots").innerHTML = tracker.on ? p.pts.map((q, i) => {
     const sel = tracker.sel.includes(i);
     return `<circle cx="${q[0]}" cy="${q[1]}" r="${sel ? 2.6 : 1.5}"${sel ? ' class="sel"' : ""}/>`;
   }).join("") : "";
-  const n = tracker.marks.length;
-  $("trackCount").hidden = !tracker.on;
-  $("trackCount").textContent = tracker.sel.length ? `Corner ${tracker.sel.length} of ${need}` : `${n} marked`;
+  const n = tracker.marks.length, b = $("trackCount");
+  b.hidden = !tracker.on;
+  b.innerHTML = !tracker.sel.length ? `${n} found`
+    : `<b>${lit.length}</b> found here · ${tracker.sel.length}/${need}`;
+}
+
+function flashShape(corners, again) {          // a short burst on the figure that fades away by itself
+  const g = $("shapeFlash"); if (!g) return;
+  const el = document.createElementNS("http://www.w3.org/2000/svg", "polygon");
+  el.setAttribute("points", shapePoints(corners));
+  if (again) el.classList.add("again");
+  g.appendChild(el);
+  el.addEventListener("animationend", () => el.remove());
 }
 
 function setTracker(on) {
-  tracker.on = on; tracker.sel = []; tracker.marks = [];     // turning it off clears every mark
+  tracker.on = on; tracker.sel = []; tracker.marks = [];     // turning it off clears the count
+  if ($("shapeFlash")) $("shapeFlash").innerHTML = "";
   $("trackerBtn").textContent = on ? "Turn off tracker" : "Turn on tracker";
   $("trackerBtn").setAttribute("aria-pressed", String(on));
   frame.classList.toggle("tracking", on);
@@ -1182,8 +1218,12 @@ function tapCorner(e) {
     const flat = polygonArea(pts) < 4 || (pts.length === 4 && pts.some((_, i) => polygonArea([pts[i], pts[(i + 1) % 4], pts[(i + 2) % 4]]) < 2));
     const existing = tracker.marks.findIndex(m => m.join(",") === key);
     if (flat) say(`Those corners don't make a ${puzzle.shapes.noun}.`);
-    else if (existing >= 0) { tracker.marks.splice(existing, 1); say("Unmarked."); }
-    else tracker.marks.push(corners);
+    else if (existing >= 0) { flashShape(corners, true); say("Already found."); }
+    else {
+      tracker.marks.push(corners); flashShape(corners, false);
+      const b = $("trackCount"); b.classList.remove("bump"); void b.offsetWidth; b.classList.add("bump");
+      if (navigator.vibrate) try { navigator.vibrate(12); } catch (e) {}
+    }
     tracker.sel = [];
   }
   drawTracker();
