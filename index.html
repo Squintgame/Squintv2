@@ -126,10 +126,14 @@
   }
   .icon-btn:hover { border-color: var(--muted); }
 
-  .tabs { display: flex; gap: 4px; margin: -4px 0 16px; padding: 4px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
-  .tabs a { flex: 1; text-align: center; padding: 8px 2px; border-radius: 9px; text-decoration: none; color: var(--muted); font-weight: 600; font-size: 0.92rem; white-space: nowrap; }
+  .tabs { display: flex; gap: 2px; margin: -4px 0 16px; padding: 4px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
+          overflow-x: auto; scrollbar-width: none; }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tabs a { flex: 1 0 auto; text-align: center; padding: 8px 7px; border-radius: 9px; text-decoration: none; color: var(--muted); font-weight: 600; font-size: 0.86rem; white-space: nowrap; }
   .tabs a:hover { color: var(--ink); }
   .tabs a[aria-current="page"] { background: var(--accent); color: var(--accent-ink); }
+  @media (max-width: 400px) { .tabs { gap: 0; padding: 3px; } .tabs a { padding: 8px 4px; font-size: 0.8rem; } }
+  @media (max-width: 340px) { .tabs a { padding: 8px 2px; font-size: 0.76rem; } }
   /* The space around a flag gets a faint diagonal pattern, so it never looks like part of the flag. */
   .flag-tools { display: flex; justify-content: center; gap: 8px; margin: -6px 0 14px; }
   .btn.small { padding: 7px 16px; font-size: 0.9rem; border-radius: 10px; text-decoration: none; color: var(--ink); text-align: center; }
@@ -156,6 +160,16 @@
   .beta-note { margin: -4px 0 12px; padding: 8px 12px; border-radius: 10px; border: 1px dashed var(--close); color: var(--muted); font-size: 0.85rem; text-align: center; }
   .replay { margin: -6px 0 12px; color: var(--muted); font-size: 0.9rem; text-align: center; }
   .frame .loading { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); padding: 24px; text-align: center; }
+  .frame.shapes-mode { background: var(--surface); }
+  .shape-fig { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .shape-fig line { stroke: var(--ink); stroke-width: 1.15; stroke-linecap: round; }
+  .shape-fig polygon { fill: var(--accent); fill-opacity: 0.3; stroke: var(--accent); stroke-width: 1.8; stroke-linejoin: round; }
+  .shape-fig text { font: 800 6px var(--font); fill: var(--ink); text-anchor: middle; dominant-baseline: central;
+                    paint-order: stroke; stroke: var(--surface); stroke-width: 1.6px; }
+  .shape-reveal { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 12px 0 0; }
+  .shape-reveal #srText { min-width: 10.5em; text-align: center; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .shape-reveal .icon-btn { width: 36px; height: 36px; font-size: 1.3rem; line-height: 1; }
+  .category .level { color: var(--muted); font-weight: 500; margin-left: 4px; }
   .frame.shake { animation: shake 0.35s ease; }
   @keyframes shake {
     20% { transform: translateX(-6px); } 40% { transform: translateX(5px); }
@@ -290,6 +304,7 @@
     <a href="./#flags" id="tabFlags">Flags</a>
     <a href="./#art" id="tabArt">Paintings</a>
     <a href="./#landmarks" id="tabLandmarks">Landmarks</a>
+    <a href="./#shapes" id="tabShapes">Shapes</a>
   </nav>
   <div class="flag-tools" id="modeTools" hidden>
     <button class="btn ghost small" id="archiveBtn">Archive</button>
@@ -303,6 +318,12 @@
       <img id="imgA" alt="" draggable="false" style="z-index:2">
       <img id="imgB" alt="" draggable="false" style="z-index:1">
       <div class="loading" id="loading">Loading today's picture…</div>
+    </div>
+    <div class="shape-reveal" id="shapeReveal" hidden>
+      <button class="icon-btn" id="srPrev" aria-label="Previous triangle">‹</button>
+      <span id="srText" aria-live="polite"></span>
+      <button class="icon-btn" id="srNext" aria-label="Next triangle">›</button>
+      <button class="btn ghost small" id="srPlay">Show all</button>
     </div>
     <p class="credit" id="credit" hidden></p>
     <p class="category" id="category" hidden></p>
@@ -329,7 +350,7 @@
       <p class="verdict" id="verdict"></p>
       <p class="answer-line" id="answerLine"></p>
       <button class="btn primary" id="shareBtn">Copy result</button>
-      <p class="next">Next picture in <span id="countdown"></span></p>
+      <p class="next"><span id="nextWord">Next picture in</span> <span id="countdown"></span></p>
       <div class="global" id="global" hidden></div>
     </section>
 
@@ -339,7 +360,7 @@
   <footer class="about">
     <p><strong>Squint</strong> is a free daily picture puzzle. Each day's photo starts zoomed way in, and every guess
     zooms out a little. Can you tell what it is in six looks? There are also daily
-    <a href="./#flags">flag</a>, <a href="./#art">famous painting</a> and <a href="./#landmarks">landmark</a> puzzles.</p>
+    <a href="./#flags">flag</a>, <a href="./#art">famous painting</a> and <a href="./#landmarks">landmark</a> puzzles, and a daily <a href="./#shapes">triangle-counting</a> challenge.</p>
   </footer>
 </div>
 
@@ -361,9 +382,9 @@
     <div><span class="chip close"></span><span><strong>Close.</strong> Right idea, not quite it.</span></div>
     <div><span class="chip miss"></span><span><strong>Not it.</strong></span></div>
   </div>
-  <p class="help-foot">A new picture every day at midnight, plus a daily flag, painting and landmark in their own tabs. In Paintings and Landmarks, naming the right artist or country turns yellow and narrows the list.</p>
+  <p class="help-foot">A new picture every day at midnight, plus a daily flag, painting and landmark in their own tabs. In Paintings and Landmarks, naming the right artist or country turns yellow and narrows the list. In Shapes, count every triangle in the figure: each guess tells you to go higher or lower.</p>
   <button class="btn primary" id="helpGo">Let's play</button>
-  <p class="version">Version 2026.12.02</p>
+  <p class="version">Version 2026.12.18</p>
 </dialog>
 
 <dialog data-nosnippet id="archive" aria-labelledby="archiveTitle">
@@ -398,6 +419,7 @@ const LAUNCH = Date.UTC(2026, 10, 18);   // date of puzzle #1 (months are 0-base
 const FLAGS_LAUNCH = Date.UTC(2026, 10, 24);   // date of Flags puzzle #1 (must match the Worker)
 const ART_LAUNCH = Date.UTC(2026, 10, 24);     // date of Paintings puzzle #1, Nov 24 (must match the Worker)
 const LANDMARKS_LAUNCH = Date.UTC(2026, 10, 24);   // date of Landmarks puzzle #1 (must match the Worker)
+const SHAPES_LAUNCH = Date.UTC(2026, 11, 18);      // date of Shapes puzzle #1, Dec 18 (must match the Worker)
 const MAX_GUESSES = 6;
 const MAX_SUGGESTIONS = 4;               // how many autocomplete suggestions to show at once
 const STATS_API = "https://squint-stats.e27920001.workers.dev";  // global results server; set to "" to turn global results off
@@ -412,13 +434,13 @@ function dayIndexFor(d) {
   return Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - MODE_LAUNCH) / 86400000);
 }
 /* Tabs: the main daily puzzle, Flags (#flags), Paintings (#art) and Landmarks (#landmarks). */
-const MODE = { "#flags": "flags", "#art": "art", "#landmarks": "landmarks" }[location.hash] || "daily";
+const MODE = { "#flags": "flags", "#art": "art", "#landmarks": "landmarks", "#shapes": "shapes" }[location.hash] || "daily";
 const MODE_HASH = MODE === "daily" ? "" : "#" + MODE;
-const MODE_LAUNCH = { daily: LAUNCH, flags: FLAGS_LAUNCH, art: ART_LAUNCH, landmarks: LANDMARKS_LAUNCH }[MODE];
-const MODE_NAME = { daily: "Squint", flags: "Squint Flags", art: "Squint Paintings", landmarks: "Squint Landmarks" }[MODE];
-const MODE_ICON = { daily: "🔍", flags: "🏳️", art: "🎨", landmarks: "🏛️" }[MODE];
-const MODE_THING = { daily: "puzzle", flags: "flag", art: "painting", landmarks: "landmark" }[MODE];
-const MODE_TAB = { daily: "Daily", flags: "Flags", art: "Paintings", landmarks: "Landmarks" }[MODE];
+const MODE_LAUNCH = { daily: LAUNCH, flags: FLAGS_LAUNCH, art: ART_LAUNCH, landmarks: LANDMARKS_LAUNCH, shapes: SHAPES_LAUNCH }[MODE];
+const MODE_NAME = { daily: "Squint", flags: "Squint Flags", art: "Squint Paintings", landmarks: "Squint Landmarks", shapes: "Squint Shapes" }[MODE];
+const MODE_ICON = { daily: "🔍", flags: "🏳️", art: "🎨", landmarks: "🏛️", shapes: "🔺" }[MODE];
+const MODE_THING = { daily: "puzzle", flags: "flag", art: "painting", landmarks: "landmark", shapes: "puzzle" }[MODE];
+const MODE_TAB = { daily: "Daily", flags: "Flags", art: "Paintings", landmarks: "Landmarks", shapes: "Shapes" }[MODE];
 
 /* Catalog tabs: guesses are "Name — Group". Naming something else from the right group
    (the artist, or the country) turns yellow, and suggestions then narrow to that group. */
@@ -597,7 +619,7 @@ async function getJSON(url) {
 
 async function start() {
   try {
-    const ready = MODE === "flags" ? await loadFlags() : await loadDaily();   // Paintings uses loadDaily with its own folder
+    const ready = MODE === "flags" ? await loadFlags() : MODE === "shapes" ? loadShapes() : await loadDaily();   // Paintings uses loadDaily with its own folder
     if (!ready) return;
     indexAnswers();
 
@@ -613,6 +635,13 @@ async function start() {
     showCategory();
     revealDone = state.status !== "playing";
     [input, $("guessBtn"), $("skipBtn")].forEach(el => (el.disabled = false));
+    if (puzzle.shapes) {               // a number box instead of the answer list, and no Skip
+      $("skipBtn").hidden = true;
+      input.setAttribute("inputmode", "numeric");
+      input.setAttribute("maxlength", "3");
+      input.placeholder = "How many?";
+      input.setAttribute("aria-label", "How many triangles?");
+    }
     render();
     if (state.status !== "playing") reportResult().finally(loadGlobal);
   } catch (err) {
@@ -741,6 +770,261 @@ function renderGroupChip() {
   el.hidden = false;
 }
 
+/* =========================================================
+   SHAPES: a daily "count the triangles" figure, generated from the date.
+   Everything uses +, -, *, / and Math.sqrt only, which give identical results in every
+   browser, so every player gets exactly the same figure and the same answer.
+   ========================================================= */
+const SHAPE_EPS = 0.05;          // two points closer than this are the same point
+const MIN_POINT_GAP = 3.2;       // distinct corners must be at least this far apart (viewBox is 100 wide)
+const MIN_NEAR_MISS = 2.6;       // a corner not on a line must be at least this far from it
+const MIN_CROSS_SIN = 0.2;       // lines must cross at more than about 12 degrees
+const MIN_TRIANGLE_AREA = 7;     // no slivers too thin to see
+
+function shapeRng(seed) {
+  let a = seed | 0;
+  return () => {
+    a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+const sub = (a, b) => [a[0] - b[0], a[1] - b[1]];
+const cross = (a, b) => a[0] * b[1] - a[1] * b[0];
+const dist = (a, b) => Math.sqrt((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2);
+const lerp = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+
+function distToSegment(p, s) {
+  const d = sub(s[1], s[0]), len2 = d[0] * d[0] + d[1] * d[1];
+  let t = ((p[0] - s[0][0]) * d[0] + (p[1] - s[0][1]) * d[1]) / len2;
+  t = Math.max(0, Math.min(1, t));
+  return dist(p, lerp(s[0], s[1], t));
+}
+
+function segIntersect(s, r) {
+  const d1 = sub(s[1], s[0]), d2 = sub(r[1], r[0]), den = cross(d1, d2);
+  if (Math.abs(den) < 1e-9) return null;                        // parallel
+  const w = sub(r[0], s[0]);
+  const t = cross(w, d2) / den, u = cross(w, d1) / den;
+  const e = 1e-7;
+  if (t < -e || t > 1 + e || u < -e || u > 1 + e) return null;
+  const sin = Math.abs(den) / Math.sqrt((d1[0] ** 2 + d1[1] ** 2) * (d2[0] ** 2 + d2[1] ** 2));
+  return { p: lerp(s[0], s[1], t), sin };
+}
+
+function collinearOverlap(s, r) {
+  const d = sub(s[1], s[0]), len = Math.sqrt(d[0] ** 2 + d[1] ** 2);
+  const off = p => Math.abs(cross(d, sub(p, s[0]))) / len;
+  return off(r[0]) < SHAPE_EPS * 4 && off(r[1]) < SHAPE_EPS * 4;  // on the same infinite line
+}
+
+/* Exact triangle count: every corner is a segment end or a crossing; three corners form a
+   triangle when each pair lies on a common drawn segment and they aren't in a straight line. */
+function analyzeFigure(segs) {
+  const pts = [];
+  const addPoint = p => {
+    for (let i = 0; i < pts.length; i++) if (dist(pts[i], p) < SHAPE_EPS) return i;
+    pts.push(p); return pts.length - 1;
+  };
+  let minCrossSin = 1;
+  segs.forEach(s => { addPoint(s[0]); addPoint(s[1]); });
+  for (let i = 0; i < segs.length; i++)
+    for (let j = i + 1; j < segs.length; j++) {
+      const x = segIntersect(segs[i], segs[j]);
+      if (!x) continue;
+      addPoint(x.p);
+      // only a true crossing (not a T-junction at a segment's end) needs a clear angle
+      minCrossSin = Math.min(minCrossSin, x.sin);
+    }
+  const mask = pts.map(p => segs.reduce((m, s, k) => (distToSegment(p, s) < SHAPE_EPS ? m | (1 << k) : m), 0));
+  const tris = [];
+  for (let i = 0; i < pts.length; i++)
+    for (let j = i + 1; j < pts.length; j++) {
+      if (!(mask[i] & mask[j])) continue;
+      for (let k = j + 1; k < pts.length; k++) {
+        if (!(mask[i] & mask[k]) || !(mask[j] & mask[k])) continue;
+        const area = Math.abs(cross(sub(pts[j], pts[i]), sub(pts[k], pts[i]))) / 2;
+        if (area < 0.5) continue;                               // three corners in a straight line
+        tris.push({ v: [i, j, k], area });
+      }
+    }
+  return { pts, mask, tris, minCrossSin };
+}
+
+function figureLooksFair(segs, a) {
+  if (a.minCrossSin < MIN_CROSS_SIN) return false;
+  for (let i = 0; i < a.pts.length; i++) {
+    for (let j = i + 1; j < a.pts.length; j++) if (dist(a.pts[i], a.pts[j]) < MIN_POINT_GAP) return false;
+    for (let k = 0; k < segs.length; k++) {
+      if (a.mask[i] & (1 << k)) continue;
+      if (distToSegment(a.pts[i], segs[k]) < MIN_NEAR_MISS) return false;
+    }
+  }
+  return a.tris.every(t => t.area >= MIN_TRIANGLE_AREA);
+}
+
+/* A triangle is "small" when no line passes through its inside (used for the hint). */
+function isSmallTriangle(tri, a, segs) {
+  const [A, B, C] = tri.v.map(i => a.pts[i]);
+  const orient = cross(sub(B, A), sub(C, A)) > 0 ? 1 : -1;
+  const edges = [[A, B], [B, C], [C, A]];
+  const inside = p => edges.every(([P, Q]) => orient * cross(sub(Q, P), sub(p, P)) / dist(P, Q) > SHAPE_EPS * 2);
+  return !segs.some(s => {
+    let t0 = 0, t1 = 1;
+    for (const [P, Q] of edges) {                               // clip the segment to the triangle
+      const f0 = orient * cross(sub(Q, P), sub(s[0], P)), f1 = orient * cross(sub(Q, P), sub(s[1], P));
+      if (f0 < 0 && f1 < 0) return false;
+      if (f0 < 0) t0 = Math.max(t0, f0 / (f0 - f1));
+      else if (f1 < 0) t1 = Math.min(t1, f0 / (f0 - f1));
+    }
+    return t1 - t0 > 1e-6 && inside(lerp(s[0], s[1], (t0 + t1) / 2));
+  });
+}
+
+/* Starting outlines, drawn in a 100 x 100 box. */
+const SHAPE_BASES = [
+  rng => { const j = Math.floor(rng() * 9); return [[[50, 8], [8 + j, 88]], [[8 + j, 88], [92 - j, 88]], [[92 - j, 88], [50, 8]]]; },
+  rng => { const j = Math.floor(rng() * 7); return [[[50, 8], [10, 90 - j]], [[10, 90 - j], [90, 90 - j]], [[90, 90 - j], [50, 8]]]; },
+  rng => { const w = 60 + Math.floor(rng() * 16), h = 60 + Math.floor(rng() * 16), x = (100 - w) / 2, y = (100 - h) / 2;
+           return [[[x, y], [x + w, y]], [[x + w, y], [x + w, y + h]], [[x + w, y + h], [x, y + h]], [[x, y + h], [x, y]]]; },
+  rng => { const j = Math.floor(rng() * 8);                     // a diamond
+           return [[[50, 8], [90 - j, 50]], [[90 - j, 50], [50, 92]], [[50, 92], [10 + j, 50]], [[10 + j, 50], [50, 8]]]; },
+  rng => { const s = Math.floor(rng() * 10);                    // two overlapping triangles
+           return [[[34, 12], [8, 82]], [[8, 82], [62 + s, 82]], [[62 + s, 82], [34, 12]],
+                   [[66, 18], [38 - s, 88]], [[38 - s, 88], [92, 88]], [[92, 88], [66, 18]]]; },
+];
+const SHAPE_FRACTIONS = [0, 1, 0, 1, 0.5, 0.5, 1 / 3, 2 / 3, 0.25, 0.75];
+
+function buildFigure(rng, extraLines) {
+  const segs = SHAPE_BASES[Math.floor(rng() * SHAPE_BASES.length)](rng).map(s => s.map(p => p.slice()));
+  const base = segs.length;
+  for (let n = 0, tries = 0; n < extraLines && tries < 60; tries++) {
+    // a new line runs between two points that are already on the figure's outline
+    const s1 = segs[Math.floor(rng() * base)], s2 = segs[Math.floor(rng() * base)];
+    const p = lerp(s1[0], s1[1], SHAPE_FRACTIONS[Math.floor(rng() * SHAPE_FRACTIONS.length)]);
+    const q = lerp(s2[0], s2[1], SHAPE_FRACTIONS[Math.floor(rng() * SHAPE_FRACTIONS.length)]);
+    if (dist(p, q) < 22) continue;
+    const line = [p, q];
+    if (segs.some(s => collinearOverlap(s, line))) continue;
+    segs.push(line); n++;
+  }
+  return segs;
+}
+
+/* Target counts by weekday: easier early in the week, hardest on Saturday. */
+const SHAPE_DIFFICULTY = [
+  { name: "Medium", lo: 10, hi: 13, lines: [2, 3] },   // Sunday
+  { name: "Easy", lo: 6, hi: 9, lines: [1, 2] },       // Monday
+  { name: "Easy", lo: 7, hi: 10, lines: [1, 2] },      // Tuesday
+  { name: "Medium", lo: 9, hi: 12, lines: [2, 3] },    // Wednesday
+  { name: "Medium", lo: 10, hi: 13, lines: [2, 3] },   // Thursday
+  { name: "Tricky", lo: 12, hi: 15, lines: [2, 4] },   // Friday
+  { name: "Hard", lo: 14, hi: 18, lines: [3, 4] },     // Saturday
+];
+
+function makeShapePuzzle(seed, weekday) {
+  const diff = SHAPE_DIFFICULTY[weekday];
+  for (let attempt = 0; attempt < 6000; attempt++) {
+    const rng = shapeRng(Math.imul(seed + 1, 2654435761) ^ Math.imul(attempt + 1, 40503));
+    const [a, b] = diff.lines;
+    const segs = buildFigure(rng, a + Math.floor(rng() * (b - a + 1)));
+    const an = analyzeFigure(segs);
+    const slack = attempt > 4000 ? 2 : 0;                     // very rarely, widen the range a little
+    if (an.tris.length < diff.lo - slack || an.tris.length > diff.hi + slack) continue;
+    if (!figureLooksFair(segs, an)) continue;
+    const tris = an.tris.map(t => ({ pts: t.v.map(i => an.pts[i]), area: t.area, small: isSmallTriangle(t, an, segs) }))
+      .sort((x, y) => x.area - y.area);
+    return { segs, tris, count: tris.length, small: tris.filter(t => t.small).length, difficulty: diff.name };
+  }
+  return null;
+}
+
+/* The Shapes tab: no puzzle files, the figure is built from the date (or at random). */
+function loadShapes() {
+  const seed = randomMode ? Math.floor(Math.random() * 1e9) : dayIndex;
+  const weekday = randomMode ? Math.floor(Math.random() * 7) : new Date(SHAPES_LAUNCH + dayIndex * 86400000).getUTCDay();
+  const p = makeShapePuzzle(seed, weekday);
+  if (!p) throw new Error("No shapes puzzle could be made for this day.");
+  ANSWERS = [];
+  puzzle = {
+    shapes: p, answer: String(p.count), accept: [], category: "", photographer: "", source: "", levels: [],
+    hint: `${p.small} of them are small triangles with no lines inside.`,
+    prompt: `How many triangles?<span class="level">${p.difficulty}</span>`
+  };
+  return true;
+}
+
+function drawShapes() {
+  if ($("shapeFig")) return;
+  frame.classList.add("shapes-mode");
+  const lines = puzzle.shapes.segs.map(s => `<line x1="${s[0][0]}" y1="${s[0][1]}" x2="${s[1][0]}" y2="${s[1][1]}"/>`).join("");
+  frame.insertAdjacentHTML("beforeend",
+    `<svg id="shapeFig" class="shape-fig" viewBox="-4 -4 108 108" aria-hidden="true"><g id="shapeHi"></g><g>${lines}</g><g id="shapeLabel"></g></svg>`);
+}
+
+function submitCount(raw) {
+  if (!state || state.status !== "playing") return;
+  const t = raw.trim();
+  if (!t) return;
+  if (!/^\d{1,3}$/.test(t)) { say("Enter a whole number, like 12."); return; }
+  const n = parseInt(t, 10), answer = puzzle.shapes.count, diff = answer - n;
+  if (state.guesses.some(g => g.text === String(n))) { say("You already guessed that."); return; }
+  const correct = diff === 0, close = !correct && Math.abs(diff) <= 2;
+  state.guesses.push({ text: String(n), correct, close, dir: correct ? undefined : diff > 0 ? "up" : "down" });
+  input.value = "";
+  if (correct) { finish(true); srAutoplay = true; }
+  else {
+    say(`${close ? "So close! " : ""}Go ${diff > 0 ? "higher" : "lower"}.`);
+    if (state.guesses.length >= MAX_GUESSES) { finish(false); srAutoplay = true; }
+  }
+  afterGuess(correct);
+}
+
+/* After the game: step through every triangle, smallest first. */
+let srIndex = -1, srTimer = null, srStarted = false, srAutoplay = false;
+function showTriangle(i, note) {
+  const tris = puzzle.shapes.tris;
+  srIndex = i;
+  if (i < 0 || i >= tris.length) {
+    $("shapeHi").innerHTML = ""; $("shapeLabel").innerHTML = "";
+    $("srText").textContent = note || `See all ${tris.length} triangles`;
+    return;
+  }
+  const t = tris[i], cx = (t.pts[0][0] + t.pts[1][0] + t.pts[2][0]) / 3, cy = (t.pts[0][1] + t.pts[1][1] + t.pts[2][1]) / 3;
+  $("shapeHi").innerHTML = `<polygon points="${t.pts.map(q => q.join(",")).join(" ")}"/>`;
+  $("shapeLabel").innerHTML = `<text x="${cx}" y="${cy}">${i + 1}</text>`;
+  $("srText").textContent = `Triangle ${i + 1} of ${tris.length}`;
+}
+function stopReveal() { clearInterval(srTimer); srTimer = null; $("srPlay").textContent = "Show all"; }
+function playReveal() {
+  stopReveal();
+  const n = puzzle.shapes.tris.length;
+  let i = 0;
+  showTriangle(0);
+  $("srPlay").textContent = "Stop";
+  srTimer = setInterval(() => {
+    if (++i >= n) { stopReveal(); showTriangle(-1, `That's all ${n} triangles`); return; }
+    showTriangle(i);
+  }, 700);
+}
+function stepReveal(d) {
+  stopReveal();
+  const n = puzzle.shapes.tris.length;
+  showTriangle(srIndex < 0 ? (d > 0 ? 0 : n - 1) : (srIndex + d + n) % n);
+}
+function renderShapeReveal(show) {
+  $("shapeReveal").hidden = !show;
+  if (!show || srStarted) return;
+  srStarted = true;
+  if (srAutoplay && !reduceMotion.matches) setTimeout(playReveal, 500);   // right after finishing
+  else showTriangle(-1);
+}
+$("srPrev").addEventListener("click", () => stepReveal(-1));
+$("srNext").addEventListener("click", () => stepReveal(1));
+$("srPlay").addEventListener("click", () => (srTimer ? stopReveal() : playReveal()));
+
 /* Flags: one country a day, in a fixed shuffled order, drawn from flag-icons. No puzzle files needed. */
 async function loadFlags() {
   const data = await getJSON("flags.json");
@@ -785,6 +1069,7 @@ function replayOrder(count, day) {
 /* "Category: Animals" under the image. Hidden entirely when the puzzle has no category. */
 function showCategory() {
   const el = $("category"), c = puzzle.category;
+  if (puzzle.prompt) { el.innerHTML = puzzle.prompt; el.hidden = false; return; }
   if (!c) { el.hidden = true; el.innerHTML = ""; return; }
   const label = c.charAt(0).toUpperCase() + c.slice(1);   // "animals" -> "Animals"
   el.innerHTML = `<span>Category:</span> ${escapeHTML(label)}`;
@@ -806,6 +1091,7 @@ function goTo(level) {
 }
 
 async function showLevel(target, animate) {
+  if (puzzle.shapes) return drawShapes();
   if (puzzle.flag) return showFlagLevel(target, animate);
   if (target === shownLevel) return;
   const animated = animate && shownLevel !== null && target > shownLevel && !reduceMotion.matches;
@@ -928,7 +1214,8 @@ function render() {
   const n = state.guesses.length;
   const playing = state.status === "playing";
 
-  frame.setAttribute("aria-label", playing ? "Today's picture, zoomed in" : `The full picture: ${puzzle.answer}`);
+  frame.setAttribute("aria-label", puzzle.shapes ? "Today's figure: count every triangle"
+    : playing ? "Today's picture, zoomed in" : `The full picture: ${puzzle.answer}`);
 
   $("pips").innerHTML = Array.from({ length: MAX_GUESSES }, (_, i) => {
     const g = state.guesses[i];
@@ -945,7 +1232,8 @@ function render() {
 
   $("history").innerHTML = state.guesses.slice().reverse().map(g => {
     const r = resultOf(g);
-    const tag = { hit: "Correct", close: g.artist && CAT ? CAT.tag : "Close", skip: "Skipped", miss: "Not it" }[r];
+    const tag = g.dir ? (g.dir === "up" ? "Higher ↑" : "Lower ↓")
+      : { hit: "Correct", close: g.artist && CAT ? CAT.tag : "Close", skip: "Skipped", miss: "Not it" }[r];
     return `<li class="${r}"><span class="word">${g.skip ? "—" : escapeHTML(g.text)}</span><span class="tag">${tag}</span></li>`;
   }).join("");
 
@@ -954,7 +1242,7 @@ function render() {
   if (!playing && revealDone) {
     const won = state.status === "won";
     $("verdict").textContent = won ? VERDICTS[n - 1] : "Not this time.";
-    const shown = CAT && puzzle.item ? CAT.shown(puzzle.item) : puzzle.answer;
+    const shown = puzzle.shapes ? `${puzzle.answer} triangles` : CAT && puzzle.item ? CAT.shown(puzzle.item) : puzzle.answer;
     $("answerLine").textContent = won
       ? `The answer: ${shown}. Solved in ${n} of ${MAX_GUESSES}.`
       : `The answer was ${shown}. We've all been there.`;
@@ -962,6 +1250,7 @@ function render() {
   }
   renderCredit(!playing && revealDone);
   if (CAT) renderGroupChip();
+  if (puzzle.shapes) renderShapeReveal(!playing && revealDone);
 }
 
 /* =========================================================
@@ -1031,10 +1320,10 @@ function renderGlobal(d) {
     return `<div class="dist-row"><span>${i + 1}</span><div><div class="bar ${i === mine ? "today" : ""}" style="width:${Math.max(10, (c / maxCount) * 100)}%">${share}%</div></div></div>`;
   }).join("");
   // Only show a first guess that is a real answer from the list.
-  const top = (d.firstGuesses || []).find(f => byExact.has(String(f.guess).toLowerCase()));
+  const top = (d.firstGuesses || []).find(f => MODE === "shapes" ? /^\d{1,3}$/.test(f.guess) : byExact.has(String(f.guess).toLowerCase()));
   el.innerHTML = `
     <h3>Today's global results</h3>
-    ${top ? `<p class="first">Most common first guess: <strong>${escapeHTML(byExact.get(top.guess.toLowerCase()))}</strong> (${pct(top.count)}% of players)</p>` : ""}
+    ${top ? `<p class="first">Most common first guess: <strong>${escapeHTML(MODE === "shapes" ? top.guess : byExact.get(top.guess.toLowerCase()))}</strong> (${pct(top.count)}% of players)</p>` : ""}
     <p class="sum">${pct(d.solved)}% of ${d.players.toLocaleString()} players solved it. Of those who did, here's how many guesses it took:</p>
     ${bars}`;
   el.hidden = false;
@@ -1091,6 +1380,7 @@ function afterGuess(wasCorrect) {
 }
 
 function submitGuess(raw) {
+  if (puzzle && puzzle.shapes) return submitCount(raw);
   if (!state || state.status !== "playing") return;
   if (!raw.trim()) return;
   const match = resolve(raw);
@@ -1149,6 +1439,7 @@ function shareText() {
   const row = Array.from({ length: MAX_GUESSES }, (_, i) => {
     const g = state.guesses[i];
     if (!g) return "⬜";
+    if (g.dir) return g.dir === "up" ? "⬆️" : "⬇️";
     return g.correct ? "🟩" : g.close ? "🟨" : "🟥";
   }).join("");
   const title = randomMode ? `${MODE_NAME} 🎲 Random ${MODE_THING}`
@@ -1187,6 +1478,7 @@ setInterval(() => { if (state && state.status !== "playing") tickCountdown(); },
 let matches = [], active = -1;
 
 function updateOptions() {
+  if (MODE === "shapes") { closeOptions(); return; }
   const q = expandWords(foldBasic(input.value));
   if (!q && !groupFound()) { closeOptions(); return; }
   const qc = q.replace(/ /g, "");          // spacing doesn't matter: "cellph" finds "Cell phone"
@@ -1317,7 +1609,8 @@ $("themeBtn").addEventListener("click", () => {
 systemDark.addEventListener("change", updateThemeButton);
 updateThemeButton();
 
-$({ daily: "tabDaily", flags: "tabFlags", art: "tabArt", landmarks: "tabLandmarks" }[MODE]).setAttribute("aria-current", "page");
+$({ daily: "tabDaily", flags: "tabFlags", art: "tabArt", landmarks: "tabLandmarks", shapes: "tabShapes" }[MODE]).setAttribute("aria-current", "page");
+$({ daily: "tabDaily", flags: "tabFlags", art: "tabArt", landmarks: "tabLandmarks", shapes: "tabShapes" }[MODE]).scrollIntoView({ block: "nearest", inline: "nearest" });
 
 /* Archive and Random (both tabs), and the note above the picture. */
 const homeUrl = "./" + MODE_HASH;
@@ -1361,6 +1654,8 @@ window.addEventListener("hashchange", () => location.reload());
 if (MODE === "flags") document.title = "Squint Flags — a daily flag puzzle";
 if (MODE === "art") document.title = "Squint Paintings — a daily art puzzle";
 if (MODE === "landmarks") document.title = "Squint Landmarks — a daily landmark puzzle";
+if (MODE === "shapes") document.title = "Squint Shapes — a daily triangle-counting puzzle";
+if (MODE === "shapes") $("nextWord").textContent = "Next figure in";
 if (MODE === "landmarks") $("betaNote").hidden = false;
 
 let seenHelp = false;
