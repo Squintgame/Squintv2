@@ -135,7 +135,18 @@
   @media (max-width: 400px) { .tabs { gap: 0; padding: 3px; } .tabs a { padding: 8px 4px; font-size: 0.8rem; } }
   @media (max-width: 340px) { .tabs a { padding: 8px 2px; font-size: 0.76rem; } }
   /* The space around a flag gets a faint diagonal pattern, so it never looks like part of the flag. */
-  .flag-tools { display: flex; justify-content: center; gap: 8px; margin: -6px 0 14px; }
+  .flag-tools { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 8px; margin: -6px 0 14px; }
+  .level-switch { display: inline-flex; align-items: center; gap: 7px; padding: 6px 8px 6px 12px; border-radius: 10px; cursor: pointer;
+                  background: transparent; border: 1px solid var(--line); color: var(--ink); font: inherit; font-size: 0.9rem; white-space: nowrap; }
+  .level-switch .ls-label { color: var(--muted); }
+  .level-switch .ls-value { font-weight: 700; min-width: 3.6em; text-align: left; }
+  .level-switch .ls-track { position: relative; width: 34px; height: 20px; border-radius: 999px; background: var(--line); transition: background .2s; }
+  .level-switch .ls-knob { position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: var(--surface);
+                           box-shadow: 0 1px 2px rgba(0,0,0,.25); transition: transform .2s; }
+  .level-switch[aria-checked="true"] { border-color: var(--miss); }
+  .level-switch[aria-checked="true"] .ls-value { color: var(--miss); }
+  .level-switch[aria-checked="true"] .ls-track { background: var(--miss); }
+  .level-switch[aria-checked="true"] .ls-knob { transform: translateX(14px); }
   .btn.small { padding: 7px 16px; font-size: 0.9rem; border-radius: 10px; text-decoration: none; color: var(--ink); text-align: center; }
   .replay a { color: var(--accent); font-weight: 600; text-decoration: none; margin-left: 6px; white-space: nowrap; }
   .arch-note { color: var(--muted); margin: 8px 0 12px; font-size: 0.92rem; }
@@ -350,6 +361,9 @@
   <div class="flag-tools" id="modeTools" hidden>
     <button class="btn ghost small" id="archiveBtn">Archive</button>
     <button class="btn ghost small" id="randomBtn">Random</button>
+    <button class="level-switch" id="levelSwitch" role="switch" aria-checked="false" hidden>
+      <span class="ls-label">Difficulty</span><span class="ls-value" id="levelValue">Normal</span><span class="ls-track"><span class="ls-knob"></span></span>
+    </button>
   </div>
 
   <main>
@@ -432,9 +446,9 @@
     <div><span class="chip close"></span><span><strong>Close.</strong> Right idea, not quite it.</span></div>
     <div><span class="chip miss"></span><span><strong>Not it.</strong></span></div>
   </div>
-  <p class="help-foot">A new picture every day at midnight, plus a daily flag, painting and landmark in their own tabs. In Paintings and Landmarks, naming the right artist or country turns yellow and narrows the list. In Shapes, count every triangle or rectangle in the figure: each guess tells you to go higher or lower. The tracker starts on: tap the corners of each shape you find to count it. Tap any corner to see which shapes you've already found there.</p>
+  <p class="help-foot">A new picture every day at midnight, plus a daily flag, painting and landmark in their own tabs. In Paintings and Landmarks, naming the right artist or country turns yellow and narrows the list. In Shapes, count every triangle or rectangle in the figure: each guess tells you if it's too few or too many. Switch Difficulty to Hard for a second daily figure with about 20 to 25 shapes, with its own streak. The tracker starts on: tap the corners of each shape you find to count it. Tap any corner to see which shapes you've already found there.</p>
   <button class="btn primary" id="helpGo">Let's play</button>
-  <p class="version">Version 2026.12.18e</p>
+  <p class="version">Version 2026.12.18g</p>
 </dialog>
 
 <dialog data-nosnippet id="archive" aria-labelledby="archiveTitle">
@@ -484,13 +498,15 @@ function dayIndexFor(d) {
   return Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - MODE_LAUNCH) / 86400000);
 }
 /* Tabs: the main daily puzzle, Flags (#flags), Paintings (#art) and Landmarks (#landmarks). */
-const MODE = { "#flags": "flags", "#art": "art", "#landmarks": "landmarks", "#shapes": "shapes" }[location.hash] || "daily";
-const MODE_HASH = MODE === "daily" ? "" : "#" + MODE;
+const MODE = { "#flags": "flags", "#art": "art", "#landmarks": "landmarks", "#shapes": "shapes", "#shapes-hard": "shapes" }[location.hash] || "daily";
+const HARD = location.hash === "#shapes-hard";         // Shapes on hard: a separate daily, archive, streak and results
+const MODE_ID = HARD ? "shapes-hard" : MODE;            // the name its saved games and global results go under
+const MODE_HASH = MODE === "daily" ? "" : "#" + MODE_ID;
 const MODE_LAUNCH = { daily: LAUNCH, flags: FLAGS_LAUNCH, art: ART_LAUNCH, landmarks: LANDMARKS_LAUNCH, shapes: SHAPES_LAUNCH }[MODE];
-const MODE_NAME = { daily: "Squint", flags: "Squint Flags", art: "Squint Paintings", landmarks: "Squint Landmarks", shapes: "Squint Shapes" }[MODE];
+const MODE_NAME = { daily: "Squint", flags: "Squint Flags", art: "Squint Paintings", landmarks: "Squint Landmarks", shapes: HARD ? "Squint Shapes Hard" : "Squint Shapes" }[MODE];
 const MODE_ICON = { daily: "🔍", flags: "🏳️", art: "🎨", landmarks: "🏛️", shapes: "🔺" }[MODE];
 const MODE_THING = { daily: "puzzle", flags: "flag", art: "painting", landmarks: "landmark", shapes: "puzzle" }[MODE];
-const MODE_TAB = { daily: "Daily", flags: "Flags", art: "Paintings", landmarks: "Landmarks", shapes: "Shapes" }[MODE];
+const MODE_TAB = { daily: "Daily", flags: "Flags", art: "Paintings", landmarks: "Landmarks", shapes: HARD ? "Shapes Hard" : "Shapes" }[MODE];
 
 /* Catalog tabs: guesses are "Name — Group". Naming something else from the right group
    (the artist, or the country) turns yellow, and suggestions then narrow to that group. */
@@ -515,7 +531,7 @@ const CATALOG_MODES = {
 const CAT = CATALOG_MODES[MODE] || null;
 const KEY = MODE === "daily"
   ? { state: "squint-state", stats: "squint-stats" }        // daily keeps its original keys, so nothing is lost
-  : { state: `squint-${MODE}-state`, stats: `squint-${MODE}-stats` };
+  : { state: `squint-${MODE_ID}-state`, stats: `squint-${MODE_ID}-stats` };
 
 const params = new URLSearchParams(location.search);
 const testMode = params.has("day");
@@ -529,7 +545,7 @@ let dayIndex = testMode ? (parseInt(params.get("day"), 10) || 1) - 1 : archiveMo
 if (dayIndex < 0) dayIndex = 0;
 const puzzleNum = dayIndex + 1;
 // Archive games are saved per day; today's game is also copied there so the archive remembers it.
-const archiveKey = n => (MODE === "daily" ? `squint-a${n}` : `squint-${MODE}-a${n}`);
+const archiveKey = n => (MODE === "daily" ? `squint-a${n}` : `squint-${MODE_ID}-a${n}`);
 const STATE_KEY = archiveMode ? archiveKey(puzzleNum) : KEY.state;
 
 /* =========================================================
@@ -980,8 +996,12 @@ const SHAPE_DIFFICULTY = [
   { name: "Hard", lo: 14, hi: 18, lines: [3, 4] },     // Saturday
 ];
 
-function makeTrianglePuzzle(seed, weekday) {
-  const diff = SHAPE_DIFFICULTY[weekday];
+/* Hard mode: about 20 to 25 shapes, any day of the week. */
+const HARD_TRIANGLES = { lo: 20, hi: 25, lines: [4, 6] };
+const HARD_RECTANGLES = { lo: 20, hi: 25, lines: [4, 6], overlapTries: 1500 };
+
+function makeTrianglePuzzle(seed, weekday, hard) {
+  const diff = hard || SHAPE_DIFFICULTY[weekday];
   for (let attempt = 0; attempt < 6000; attempt++) {
     const rng = shapeRng(Math.imul(seed + 1, 2654435761) ^ Math.imul(attempt + 1, 40503));
     const [a, b] = diff.lines;
@@ -1080,12 +1100,12 @@ function analyzeRects(segs) {
   return { pts, mask, tris: rects, minCrossSin: 1 };
 }
 
-function makeRectanglePuzzle(seed, weekday) {
-  const diff = RECT_DIFFICULTY[weekday];
+function makeRectanglePuzzle(seed, weekday, hard) {
+  const diff = hard || RECT_DIFFICULTY[weekday];
   for (let attempt = 0; attempt < 6000; attempt++) {
     const rng = shapeRng(Math.imul(seed + 7, 2246822519) ^ Math.imul(attempt + 1, 3266489917));
     // two days in three try overlapping boxes first, falling back to a single divided box
-    const preferOverlap = (Math.imul(seed + 3, 2654435761) >>> 0) % 3 !== 0 && attempt < 4000;
+    const preferOverlap = (Math.imul(seed + 3, 2654435761) >>> 0) % 3 !== 0 && attempt < (hard ? hard.overlapTries : 4000);
     const base = preferOverlap ? 1 + Math.floor(rng() * 2) : Math.floor(rng() * RECT_BASES.length);
     const segs = RECT_BASES[base](rng);
     const [a, b] = diff.lines, want = a + Math.floor(rng() * (b - a + 1));
@@ -1110,15 +1130,17 @@ function makeRectanglePuzzle(seed, weekday) {
 }
 
 /* Triangles on Sunday, Monday, Wednesday and Friday; rectangles on Tuesday, Thursday and Saturday. */
-function makeShapePuzzle(seed, weekday) {
-  return RECT_DIFFICULTY[weekday] ? makeRectanglePuzzle(seed, weekday) : makeTrianglePuzzle(seed, weekday);
+function makeShapePuzzle(seed, weekday, hard = false) {
+  return RECT_DIFFICULTY[weekday]
+    ? makeRectanglePuzzle(seed, weekday, hard ? HARD_RECTANGLES : null)
+    : makeTrianglePuzzle(seed, weekday, hard ? HARD_TRIANGLES : null);
 }
 
 /* The Shapes tab: no puzzle files, the figure is built from the date (or at random). */
 function loadShapes() {
-  const seed = randomMode ? Math.floor(Math.random() * 1e9) : dayIndex;
+  const seed = randomMode ? Math.floor(Math.random() * 1e9) : dayIndex + (HARD ? 1000003 : 0);
   const weekday = randomMode ? Math.floor(Math.random() * 7) : new Date(SHAPES_LAUNCH + dayIndex * 86400000).getUTCDay();
-  const p = makeShapePuzzle(seed, weekday);
+  const p = makeShapePuzzle(seed, weekday, HARD);
   if (!p) throw new Error("No shapes puzzle could be made for this day.");
   ANSWERS = [];
   puzzle = {
@@ -1150,7 +1172,7 @@ function submitCount(raw) {
   input.value = "";
   if (correct) { finish(true); srAutoplay = true; }
   else {
-    say(`${close ? "So close! " : ""}Go ${diff > 0 ? "higher" : "lower"}.`);
+    say(`${close ? "So close! " : ""}${diff > 0 ? "Too few" : "Too many"}.`);
     if (state.guesses.length >= MAX_GUESSES) { finish(false); srAutoplay = true; }
   }
   afterGuess(correct);
@@ -1525,7 +1547,7 @@ function render() {
 
   $("history").innerHTML = state.guesses.slice().reverse().map(g => {
     const r = resultOf(g);
-    const tag = g.dir ? (g.dir === "up" ? "Higher ↑" : "Lower ↓")
+    const tag = g.dir ? (g.dir === "up" ? "Too few" : "Too many")
       : { hit: "Correct", close: g.artist && CAT ? CAT.tag : "Close", skip: "Skipped", miss: "Not it" }[r];
     return `<li class="${r}"><span class="word">${g.skip ? "—" : escapeHTML(g.text)}</span><span class="tag">${tag}</span></li>`;
   }).join("");
@@ -1579,7 +1601,7 @@ async function reportResult() {
       headers: { "Content-Type": "application/json" },
       keepalive: true,
       body: JSON.stringify({
-        puzzle: puzzleNum, mode: MODE, client: id,
+        puzzle: puzzleNum, mode: MODE_ID, client: id,
         solved: state.status === "won",
         guesses: state.guesses.length,
         first: first ? first.text : null
@@ -1592,7 +1614,7 @@ async function reportResult() {
 async function loadGlobal() {
   if (!STATS_API || randomMode) return;
   try {
-    const res = await apiFetch(`/api/stats?puzzle=${puzzleNum}&mode=${MODE}`);
+    const res = await apiFetch(`/api/stats?puzzle=${puzzleNum}&mode=${MODE_ID}`);
     if (res.ok) renderGlobal(await res.json());
   } catch {}
 }
@@ -1903,6 +1925,22 @@ systemDark.addEventListener("change", updateThemeButton);
 updateThemeButton();
 
 $({ daily: "tabDaily", flags: "tabFlags", art: "tabArt", landmarks: "tabLandmarks", shapes: "tabShapes" }[MODE]).setAttribute("aria-current", "page");
+// Shapes remembers Normal or Hard, so the tab and the Random button stay on the player's choice
+try { if (MODE === "shapes") localStorage.setItem("squint-shapes-level", HARD ? "hard" : "normal"); } catch (e) {}
+try { if (localStorage.getItem("squint-shapes-level") === "hard") $("tabShapes").href = "./#shapes-hard"; } catch (e) {}
+if (MODE === "shapes") {
+  const sw = $("levelSwitch");
+  sw.hidden = false;
+  sw.setAttribute("aria-checked", String(HARD));
+  $("levelValue").textContent = HARD ? "Hard" : "Normal";
+  sw.addEventListener("click", () => {
+    const hash = HARD ? "#shapes" : "#shapes-hard";
+    sw.setAttribute("aria-checked", String(!HARD)); $("levelValue").textContent = HARD ? "Normal" : "Hard";
+    // a random game stays random; a test day stays on its day; anything else goes to that difficulty's daily
+    const q = randomMode ? `?random=${Date.now()}` : testMode ? location.search.replace(/[?&]archive=\d+/, "") : "";
+    setTimeout(() => { location.href = "./" + q + hash; }, 180);   // a hash-only change reloads through the hashchange listener
+  });
+}
 $({ daily: "tabDaily", flags: "tabFlags", art: "tabArt", landmarks: "tabLandmarks", shapes: "tabShapes" }[MODE]).scrollIntoView({ block: "nearest", inline: "nearest" });
 
 /* Archive and Random (both tabs), and the note above the picture. */
@@ -1947,7 +1985,7 @@ window.addEventListener("hashchange", () => location.reload());
 if (MODE === "flags") document.title = "Squint Flags — a daily flag puzzle";
 if (MODE === "art") document.title = "Squint Paintings — a daily art puzzle";
 if (MODE === "landmarks") document.title = "Squint Landmarks — a daily landmark puzzle";
-if (MODE === "shapes") document.title = "Squint Shapes — a daily shape-counting puzzle";
+if (MODE === "shapes") document.title = HARD ? "Squint Shapes Hard — a daily shape-counting puzzle" : "Squint Shapes — a daily shape-counting puzzle";
 if (MODE === "shapes") $("nextWord").textContent = "Next figure in";
 if (MODE === "landmarks") $("betaNote").hidden = false;
 
